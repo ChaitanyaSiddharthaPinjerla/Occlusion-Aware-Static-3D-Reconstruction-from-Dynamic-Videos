@@ -1,0 +1,115 @@
+"""Reader for the shared cache format (cache/{dataset}/{seq}/).
+
+    rgb_XXXX.png  depth_XXXX.npy  conf_XXXX.npy  dynmask_XXXX.png (255 = dynamic)
+    poses.txt     camera-to-world 4x4 per frame (16 numbers per line, row-major)
+    intrinsics.npy (N,3,3) or (3,3)
+    frame_ids.txt one id per frame; frame index t = line number (0-based)
+    sim3.json     {"scale", "R", "t"}:  p_scan = scale * R @ p_cache + t
+
+Everything the fusion module needs per frame is returned by `Cache.frame(t)`:
+depth and the camera->scan transform `A = Sim3 @ T_c2w`. A is a general 4x4
+(it may contain scale: Sim(3) for MonST3R, and the Bonn T_m matrix in the fake
+cache has a uniform scale of ~1.06). `metres_per_unit` converts camera-frame
+depth units to scan-frame metres, so tolerances can be set in metres.
+"""
+import json
+import os
+from dataclasses import dataclass
+
+import numpy as np
+from PIL import Image
+
+
+def load_poses(path):
+    rows = [list(map(float, l.split())) for l in open(path)
+            if l.strip() and not l.startswith("#")]
+    A = np.asarray(rows, dtype=np.float64)
+    if A.shape[1] == 16:
+        return A.reshape(-1, 4, 4)
+    if A.shape[1] == 12:
+        T = np.tile(np.eye(4), (len(A), 1, 1))
+        T[:, :3, :] = A.reshape(-1, 3, 4)
+        return T
+    raise ValueError(f"{path}: expected 16 (or 12) numbers per line, got {A.shape[1]}")
+
+
+def load_sim3(path):
+    S = np.eye(4)
+    if not os.path.exists(path):
+        return S, 1.0
+    d = json.load(open(path))
+    s, R, t = float(d["scale"]), np.asarray(d["R"], float), np.asarray(d["t"], float)
+    S[:3, :3] = s * R
+    S[:3, 3] = t
+    return S, s
+
+
+@dataclass
+class Frame:
+    t: int
+    depth: np.ndarray        # (H,W) float32, camera depth units, 0 = invalid
+    conf: np.ndarray         # (H,W) float32
+    dyn: np.ndarray          # (H,W) bool, True = dynamic
+    K: np.ndarray            # (3,3)
+    A: np.ndarray            # (4,4) camera -> scan frame
+    A_inv: np.ndarray        # (4,4) scan frame -> camera
+    m: float                 # scan metres per camera depth unit
+    rgb: np.ndarray = None   # (H,W,3) uint8 or None
+
+
+class Cache:
+    def __init__(self, cache_dir, load_rgb=False):
+        self.dir = cache_dir
+        self.name = os.path.basename(os.path.normpath(cache_dir))
+        self.poses = load_poses(os.path.join(cache_dir, "poses.txt"))
+        self.S, self.sim3_scale = load_sim3(os.path.join(cache_dir, "sim3.json"))
+        K = np.load(os.path.join(cache_dir, "intrinsics.npy")).astype(np.float64)
+        self.K = np.broadcast_to(K, (len(self.poses), 3, 3)) if K.ndim == 2 else K
+        with open(os.path.join(cache_dir, "frame_ids.txt")) as f:
+            self.frame_ids = [l.split()[-1] for l in f if l.strip() and not l.startswith("#")]
+        self.n = len(self.poses)
+        if len(self.frame_ids) != self.n or len(self.K) != self.n:
+            raise ValueError(f"{cache_dir}: {self.n} poses, {len(self.frame_ids)} frame ids, "
+                             f"{len(self.K)} intrinsics")
+        self.load_rgb = load_rgb
+
+    def __len__(self):
+        return self.n
+
+    def _p(self, stem, t, ext):
+        return os.path.join(self.dir, f"{stem}_{t:04d}.{ext}")
+
+    def frame(self, t):
+        D = np.load(self._p("depth", t, "npy")).astype(np.float32)
+        D[~np.isfinite(D)] = 0
+        cp = self._p("conf", t, "npy")
+        C = np.load(cp).astype(np.float32) if os.path.exists(cp) else np.ones_like(D)
+        mp = self._p("dynmask", t, "png")
+        M = (np.asarray(Image.open(mp)) > 127) if os.path.exists(mp) else np.zeros(D.shape, bool)
+        if M.ndim == 3:
+            M = M[..., 0]
+        if M.shape != D.shape:  # e.g. mask saved at a different resolution
+            M = np.asarray(Image.fromarray(M.astype(np.uint8) * 255).resize(
+                (D.shape[1], D.shape[0]), Image.NEAREST)) > 127
+        A = self.S @ self.poses[t]
+        m = float(abs(np.linalg.det(A[:3, :3])) ** (1.0 / 3.0))
+        rgb = None
+        if self.load_rgb and os.path.exists(self._p("rgb", t, "png")):
+            rgb = np.asarray(Image.open(self._p("rgb", t, "png")).convert("RGB"))
+            if rgb.shape[:2] != D.shape:
+                rgb = np.asarray(Image.fromarray(rgb).resize((D.shape[1], D.shape[0])))
+        return Frame(t, D, C, M, self.K[t], A, np.linalg.inv(A), m, rgb)
+
+    def conf_median(self, sample=10):
+        """Median confidence over valid pixels of a few frames (for normalising MonST3R conf)."""
+        ts = np.linspace(0, self.n - 1, min(sample, self.n)).astype(int)
+        vals = []
+        for t in ts:
+            D = np.load(self._p("depth", t, "npy"))
+            cp = self._p("conf", t, "npy")
+            if not os.path.exists(cp):
+                return 1.0
+            C = np.load(cp)
+            vals.append(C[(D > 0) & np.isfinite(D)])
+        v = np.concatenate(vals)
+        return float(np.median(v)) if len(v) else 1.0
