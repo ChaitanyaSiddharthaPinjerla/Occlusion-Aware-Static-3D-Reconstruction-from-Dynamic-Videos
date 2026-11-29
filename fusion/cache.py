@@ -1,6 +1,8 @@
 """Reader for the shared cache format (cache/{dataset}/{seq}/).
 
     rgb_XXXX.png  depth_XXXX.npy  conf_XXXX.npy  dynmask_XXXX.png (255 = dynamic)
+    (Role A's cache also has conf_cleaned_XXXX.npy (-inf = removed by MonST3R's cleaning)
+     and dynmask_enlarged_XXXX.png; pick them with conf_name / mask_name.)
     poses.txt     camera-to-world 4x4 per frame (16 numbers per line, row-major)
     intrinsics.npy (N,3,3) or (3,3)
     frame_ids.txt one id per frame; frame index t = line number (0-based)
@@ -57,12 +59,42 @@ class Frame:
     rgb: np.ndarray = None   # (H,W,3) uint8 or None
 
 
+def canon(seq):
+    """Sequence name used for results/ and GT files: rgbd_bonn_<seq>."""
+    seq = os.path.basename(os.path.normpath(seq))
+    return seq if seq.startswith("rgbd_") else "rgbd_bonn_" + seq
+
+
+def cache_dir_for(cache_root, seq):
+    """Accepts both `balloon/` (Role A) and `rgbd_bonn_balloon/` (fake cache) folder names."""
+    for d in (seq, canon(seq), canon(seq).replace("rgbd_bonn_", "", 1)):
+        if os.path.isdir(os.path.join(cache_root, d)):
+            return os.path.join(cache_root, d)
+    raise FileNotFoundError(f"no cache folder for {seq} in {cache_root}")
+
+
+def find_sim3(cache_dir, sim3_root=None):
+    """sim3.json to use. With sim3_root (e.g. scan-frame fits written outside the read-only
+    cache), looks for <root>/<seq>/sim3.json, <root>/<canon seq>/sim3.json, <root>/<canon seq>.json."""
+    if sim3_root:
+        name = os.path.basename(os.path.normpath(cache_dir))
+        for c in (os.path.join(sim3_root, name, "sim3.json"),
+                  os.path.join(sim3_root, canon(name), "sim3.json"),
+                  os.path.join(sim3_root, canon(name) + ".json")):
+            if os.path.exists(c):
+                return c
+        raise FileNotFoundError(f"no sim3 for {name} under {sim3_root}")
+    return os.path.join(cache_dir, "sim3.json")
+
+
 class Cache:
-    def __init__(self, cache_dir, load_rgb=False):
+    def __init__(self, cache_dir, load_rgb=False, conf_name="conf", mask_name="dynmask", sim3_root=None):
         self.dir = cache_dir
         self.name = os.path.basename(os.path.normpath(cache_dir))
+        self.conf_name, self.mask_name = conf_name, mask_name
         self.poses = load_poses(os.path.join(cache_dir, "poses.txt"))
-        self.S, self.sim3_scale = load_sim3(os.path.join(cache_dir, "sim3.json"))
+        self.sim3_path = find_sim3(cache_dir, sim3_root)
+        self.S, self.sim3_scale = load_sim3(self.sim3_path)
         K = np.load(os.path.join(cache_dir, "intrinsics.npy")).astype(np.float64)
         self.K = np.broadcast_to(K, (len(self.poses), 3, 3)) if K.ndim == 2 else K
         with open(os.path.join(cache_dir, "frame_ids.txt")) as f:
@@ -82,9 +114,15 @@ class Cache:
     def frame(self, t):
         D = np.load(self._p("depth", t, "npy")).astype(np.float32)
         D[~np.isfinite(D)] = 0
-        cp = self._p("conf", t, "npy")
+        cp = self._p(self.conf_name, t, "npy")
+        if not os.path.exists(cp) and self.conf_name != "conf":
+            raise FileNotFoundError(cp)
         C = np.load(cp).astype(np.float32) if os.path.exists(cp) else np.ones_like(D)
-        mp = self._p("dynmask", t, "png")
+        bad = ~np.isfinite(C)            # conf_cleaned: -inf = point removed by MonST3R's cleaning
+        D[bad], C[bad] = 0, 0            # treat as no measurement (no candidates, no evidence)
+        mp = self._p(self.mask_name, t, "png")
+        if not os.path.exists(mp) and self.mask_name != "dynmask":
+            raise FileNotFoundError(mp)
         M = (np.asarray(Image.open(mp)) > 127) if os.path.exists(mp) else np.zeros(D.shape, bool)
         if M.ndim == 3:
             M = M[..., 0]
@@ -106,10 +144,10 @@ class Cache:
         vals = []
         for t in ts:
             D = np.load(self._p("depth", t, "npy"))
-            cp = self._p("conf", t, "npy")
+            cp = self._p(self.conf_name, t, "npy")
             if not os.path.exists(cp):
                 return 1.0
             C = np.load(cp)
-            vals.append(C[(D > 0) & np.isfinite(D)])
+            vals.append(C[(D > 0) & np.isfinite(D) & np.isfinite(C)])
         v = np.concatenate(vals)
         return float(np.median(v)) if len(v) else 1.0

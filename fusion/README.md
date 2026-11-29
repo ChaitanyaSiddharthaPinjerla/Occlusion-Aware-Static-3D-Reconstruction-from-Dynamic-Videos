@@ -2,6 +2,27 @@
 
 numpy + scipy + pillow only, CPU only. About 40 ms per frame for 110 Bonn frames on a laptop.
 
+## Run on Role A's MonST3R cache (Great Lakes)
+
+Role A's cache stores depth and poses in MonST3R's own scale. Its `sim3.json` must map to the
+**laser-scan frame**, not the trajectory frame. Until Role A has regenerated those files, fit your own
+into a folder you own (the cache is read-only) and pass `--sim3-root`:
+
+```bash
+export BONN_CACHE=/scratch/eecs542f26s001_class_root/eecs542f26s001_class/cspinje/EECS542_Project/cache/bonn
+python role_c_eval/fit_sim3.py --cache $BONN_CACHE/balloon --seq <bonn data>/rgbd_bonn_balloon \
+    --fix role_c_eval/fixes/rgbd_bonn_balloon.json --out ~/sim3_scan/balloon/sim3.json
+python -m fusion.fuse --cache-root $BONN_CACHE --seqs balloon --config fusion/configs/ours.json \
+    --sim3-root ~/sim3_scan --results-root ~/results
+```
+Folder names `balloon/` and `rgbd_bonn_balloon/` both work, and outputs always go to
+`results/<method>/rgbd_bonn_<seq>/` so they match Role C's `gt/` files.
+Check `config.json` in each output: it records which `sim3` file and scale were used.
+
+Input choice (`fusion` section of the config; every method shares it):
+`conf_name` = `conf` | `conf_cleaned` (−inf = removed by MonST3R's cleaning, treated as no depth),
+`mask_name` = `dynmask` | `dynmask_enlarged`.
+
 ## Run
 
 ```bash
@@ -105,6 +126,10 @@ Ablation switches from the work split:
 - θ / α sweeps: use `fusion.sweep`
 
 ## Tuning sweep
+
+Two stages, on balloon + moving_obstructing_box only:
+`configs/grid_stage1_inputs.json` (inputs, α, visible band), then `configs/grid_stage2_rule.json`
+(θ, k_min, ρ, λ) with the stage-1 winner copied into `base`. Add `--sim3-root` as for `fuse`.
 
 ```bash
 python -m fusion.sweep --cache cache/bonn/rgbd_bonn_balloon --gt gt/rgbd_bonn_balloon.npz \
