@@ -4,17 +4,22 @@ numpy + scipy + pillow only, CPU only. About 40 ms per frame for 110 Bonn frames
 
 ## Run on Role A's MonST3R cache (Great Lakes)
 
-Role A's cache stores depth and poses in MonST3R's own scale. Its `sim3.json` must map to the
-**laser-scan frame**, not the trajectory frame. Until Role A has regenerated those files, fit your own
-into a folder you own (the cache is read-only) and pass `--sim3-root`:
+Role A's cache stores depth and poses in MonST3R's own scale. The `sim3.json` inside the cache maps to
+the trajectory frame, **not** the laser-scan frame that the GT uses. The scan-frame fits are in Role A's
+shared `bonn_scan_sim3` directory, so always pass `--sim3-root` pointing there. A sequence with no file
+there fails loudly instead of falling back to the cache's `sim3.json`.
 
 ```bash
-export BONN_CACHE=/scratch/eecs542f26s001_class_root/eecs542f26s001_class/cspinje/EECS542_Project/cache/bonn
-python role_c_eval/fit_sim3.py --cache $BONN_CACHE/balloon --seq <bonn data>/rgbd_bonn_balloon \
-    --fix role_c_eval/fixes/rgbd_bonn_balloon.json --out ~/sim3_scan/balloon/sim3.json
+export P=/scratch/eecs542f26s001_class_root/eecs542f26s001_class/cspinje/EECS542_Project
+export BONN_CACHE=$P/cache/bonn
+export BONN_RAW=$P/datasets/bonn/rgbd_bonn_dataset
+export SIM3=<shared bonn_scan_sim3 dir>        # find it with: find $P -maxdepth 3 -name bonn_scan_sim3
 python -m fusion.fuse --cache-root $BONN_CACHE --seqs balloon --config fusion/configs/ours.json \
-    --sim3-root ~/sim3_scan --results-root ~/results
+    --sim3-root $SIM3 --results-root ~/results
 ```
+`--sim3-root` accepts `<seq>/sim3.json` and `<seq>.json`, with `<seq>` either `balloon` or `rgbd_bonn_balloon`.
+To fit a sequence yourself, write the file into a folder you own (the cache is read-only):
+`python role_c_eval/fit_sim3.py --cache $BONN_CACHE/balloon --seq $BONN_RAW/rgbd_bonn_balloon --fix role_c_eval/fixes/rgbd_bonn_balloon.json --out ~/sim3_scan/balloon/sim3.json`.
 Folder names `balloon/` and `rgbd_bonn_balloon/` both work, and outputs always go to
 `results/<method>/rgbd_bonn_<seq>/` so they match Role C's `gt/` files.
 Check `config.json` in each output: it records which `sim3` file and scale were used.

@@ -75,14 +75,15 @@ def cache_dir_for(cache_root, seq):
 
 def find_sim3(cache_dir, sim3_root=None):
     """sim3.json to use. With sim3_root (e.g. scan-frame fits written outside the read-only
-    cache), looks for <root>/<seq>/sim3.json, <root>/<canon seq>/sim3.json, <root>/<canon seq>.json."""
+    cache), looks for <root>/<seq>/sim3.json or <root>/<seq>.json, with <seq> = balloon or
+    rgbd_bonn_balloon."""
     if sim3_root:
         name = os.path.basename(os.path.normpath(cache_dir))
-        for c in (os.path.join(sim3_root, name, "sim3.json"),
-                  os.path.join(sim3_root, canon(name), "sim3.json"),
-                  os.path.join(sim3_root, canon(name) + ".json")):
-            if os.path.exists(c):
-                return c
+        short = canon(name).replace("rgbd_bonn_", "", 1)
+        for n in dict.fromkeys((name, canon(name), short)):
+            for c in (os.path.join(sim3_root, n, "sim3.json"), os.path.join(sim3_root, n + ".json")):
+                if os.path.exists(c):
+                    return c
         raise FileNotFoundError(f"no sim3 for {name} under {sim3_root}")
     return os.path.join(cache_dir, "sim3.json")
 
