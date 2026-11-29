@@ -1,0 +1,8 @@
+
+rgbd_bonn_crowd2: 895 frames, sampled every 5
+people in view over time (each char = 5 frames, '@' = 49.3% of the image):
+  frame     0 |:-=++*#%@@@#*+*#*##*****+==+*#@#++**+=::..:-+++++=-=+*##%%#*#####%%@@%##@%#*=------:.     .:::::--:.|
+  frame   500 |       -+===---:::::::::::----=-.    .-======++++--..:::::::::::.:::::.        |
+
+  standard window  (start 30): movement score   758.0
+  BEST window (start 261): movement score   890.2  (100% of its frames have >1% people; camera travels 0.24 m)
