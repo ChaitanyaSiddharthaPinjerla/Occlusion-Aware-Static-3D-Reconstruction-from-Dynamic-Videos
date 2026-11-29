@@ -1,0 +1,161 @@
+% ============================================================================
+% Role D sections: Related Work, Baselines, Ablations.
+% Numbers marked \TODO are filled in after the MonST3R runs (the fake-cache
+% numbers are only for development and must not be reported).
+% Needs: \usepackage{booktabs,graphicx}  and  \newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+% Bib entries: report/roleD_refs.bib
+% ============================================================================
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Feed-forward geometry from video.}
+DUSt3R~\cite{wang2024dust3r} regresses pointmaps for an image pair directly and aligns them
+globally, and MASt3R~\cite{leroy2024mast3r} adds dense matching. Both assume a static scene.
+MonST3R~\cite{zhang2025monst3r} fine-tunes DUSt3R on dynamic scenes and estimates a pointmap per
+timestep, camera poses and a per-frame dynamic mask. Streaming
+variants~\cite{wang2025spann3r,wang2025cut3r} and optimisation-based pipelines such as
+MegaSaM~\cite{li2025megasam} estimate camera motion and depth in casual dynamic videos. We use
+MonST3R as the backbone. We do not change the network. Our contribution is in how its per-frame
+outputs are fused into one static map.
+
+\paragraph{Static scenes from dynamic captures.}
+Radiance-field methods treat moving content as distractors, either through robust losses
+(RobustNeRF~\cite{sabour2023robustnerf}, NeRF On-the-go~\cite{ren2024nerfonthego}) or through
+masks. DAS3R~\cite{xu2024das3r} builds on MonST3R: it predicts dynamic masks, aggregates them over
+the video and reconstructs the static scene with Gaussian splatting. These methods decide what is
+static from masks or photometric residuals. They do not reason about whether a surface was hidden
+or seen through. Our mask-aggregation baseline re-implements DAS3R's masking idea on our voxel map.
+
+\paragraph{Dynamic RGB-D fusion and SLAM.}
+Volumetric fusion~\cite{curless1996volumetric,newcombe2011kinectfusion} assumes a static world.
+Dynamic extensions either segment moving objects semantically or geometrically and drop them
+(DynaSLAM~\cite{bescos2018dynaslam}, MaskFusion~\cite{runz2018maskfusion},
+Co-Fusion~\cite{runz2017cofusion}), or keep only the static part by residuals and free-space
+carving (StaticFusion~\cite{scona2018staticfusion}, ReFusion~\cite{palazzolo2019refusion}).
+ReFusion also introduced the Bonn RGB-D Dynamic dataset we evaluate on. These systems use sensor
+depth. We work with learned, noisier depth from a single RGB video.
+
+\paragraph{Visibility reasoning for map cleaning.}
+Probabilistic occupancy mapping~\cite{hornung2013octomap} accumulates log-odds evidence along
+rays: a hit is positive evidence and a traversal is negative. LiDAR map-cleaning methods remove
+dynamic points by visibility, i.e.\ points that later rays pass through
+(Peopleremover~\cite{schauer2018peopleremover}, Removert~\cite{kim2020removert},
+ERASOR~\cite{lim2021erasor}, Dynablox~\cite{schmid2023dynablox}). We borrow this distinction and
+treat \emph{occlusion} (something in front) as neutral and \emph{seen-through} (a ray passes
+through) as negative. This is what separates a wall hidden behind a person from a person's
+leftover points. Temporal voting, which simply counts how often a point is seen as static, makes no
+such distinction, and we use it as a baseline.
+
+% ----------------------------------------------------------------------------
+\section{Baselines}
+\label{sec:baselines}
+
+All baselines run in the same fusion module as our method (Sec.~\ref{sec:method}). They use the
+same MonST3R cache, the same Sim(3) alignment, the same $2$\,cm voxel grid, the same back-projection
+and candidate voxels, and the same projection tolerances. Only the \emph{admission rule} differs:
+the rule that decides which candidate voxels are in the static map at each frame. Any difference in
+the results therefore comes from the rule and not from the pipeline.
+
+\paragraph{Native masking.}
+This is the MonST3R recipe: back-project every pixel that MonST3R labels static and whose confidence
+is above a threshold, and keep every voxel such a point lands in. A voxel, once admitted, is never
+removed. MonST3R confidences are unnormalised, so the threshold is relative to the per-sequence median
+confidence ($c \ge c_\text{rel}\cdot\mathrm{median}$). We also sweep the minimum number of hits.
+
+\paragraph{Temporal voting.}
+A voxel is in the map once static-masked points have landed in it in at least $k$ frames. Optionally,
+those frames must also make up at least a fraction $r$ of the frames in which the voxel was in view. The
+rule is causal. Voting suppresses transient mistakes (a person missed by the mask in a few frames), but
+it also delays or rejects surfaces that are rarely visible, such as a wall uncovered late. With
+$r>0$, a voxel that is occluded for a long time is penalised, which is the behaviour the reviewer
+asked about. Following the plan, we sweep $k\in\{1,2,3,5,8,12,20,30,45\}$ and
+$r\in\{0,0.25,0.5\}$ and report the best setting (Sec.~\ref{sec:baselines:fair}).
+
+\paragraph{Mask aggregation (DAS3R-style).}
+DAS3R~\cite{xu2024das3r} aggregates dynamic masks over the video before reconstructing the static
+scene. We re-implement this \emph{masking idea without Gaussian splatting}, in two stages.
+(i)~2D: the dynamic mask of frame $t$ is replaced by the union of the masks of frames
+$t-w,\dots,t+w$, dilated by $\rho_\text{px}$ pixels. This fills frames where the mask flickers off and
+closes eroded boundaries. (ii)~3D, over the whole video: a voxel hit by dynamic-masked pixels in at
+least a fraction $f$ of the frames in which it was hit is declared dynamic for the entire video. It is
+removed together with a one-voxel margin. The decision is made once after the last frame, so the
+method is offline, and its acceptance time (used for recovery delay) is the end of the window.
+We sweep $w\in\{0,2,5\}$, $\rho_\text{px}\in\{0,4,8\}$, $f\in\{0,0.1,0.25,0.5\}$ and the margin.
+
+\paragraph{Fair tuning.}
+\label{sec:baselines:fair}
+Every baseline gets the same tuning budget as our method, on the same two tuning sequences
+(\texttt{balloon}, \texttt{moving\_obstructing\_box}). For each method we pick the setting that
+maximises the mean F-score of completion ratio and precision ($100-$contamination) over those two
+sequences. We freeze it and run it unchanged on all nine sequences. The selected settings are
+\TODO{temporal voting $k=\cdot$, $r=\cdot$; native masking $c_\text{rel}=\cdot$; mask aggregation
+$w=\cdot,\rho_\text{px}=\cdot,f=\cdot$} (full sweeps in the supplement, \texttt{sweep\_tables.tex}).
+
+% ----------------------------------------------------------------------------
+\section{Ablations}
+\label{sec:ablations}
+
+Each ablation changes one component of our rule. Everything else stays at the frozen configuration
+(Table~\ref{tab:ablations}).
+
+\begin{itemize}
+  \item \textbf{No seen-through penalty} ($\lambda=0$): only visible and occluded evidence. Tests
+        whether free-space evidence is what removes leftover dynamic points.
+  \item \textbf{Occluded treated as negative evidence} ($\lambda_\text{occ}=1$): voting-like
+        behaviour, where being hidden counts against a voxel. This is the reviewer's question: if
+        occlusion is penalised, walls behind people are rejected or admitted late.
+  \item \textbf{No confidence weighting}: every observation has weight 1.
+  \item \textbf{No dynamic mask}: geometry evidence only. Dynamic-masked pixels also create candidates
+        and count as visible evidence.
+  \item \textbf{Offline vs.\ causal}: the decision is made after all frames instead of frame by
+        frame.
+  \item \textbf{Sweeps of $\theta$ and $\alpha$}: the admission threshold and the relative depth
+        tolerance (Fig.~\ref{fig:tradeoff}).
+\end{itemize}
+
+\input{figures/ablation_table.tex}
+
+\TODO{Discussion once the MonST3R numbers are in. Points to check: (1) occluded-as-negative should
+lower revealed recall and raise recovery delay; on the development (sensor-depth) cache, revealed recall on
+balloon fell from 99\% to 76\%. (2) No seen-through should raise contamination, mostly under
+imperfect masks. (3) No dynamic mask: how much of the cleaning comes from geometry alone. (4) Offline:
+same final map by construction, but no recovery-delay advantage.}
+
+% ----------------------------------------------------------------------------
+% Figures (paths relative to the report root; produced by figures/make_figures.py)
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/maps_balloon.pdf}
+  \caption{Static maps of all methods on \texttt{balloon}. Each point is coloured by its distance to the
+  laser scan (blue $\to$ yellow below $\tau=5$\,cm). Red points are contamination ($>\tau$).
+  Top: virtual camera behind the middle frame; bottom: top view.}
+  \label{fig:maps}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/timestrip_removing_obstructing_box.pdf}
+  \caption{When is the revealed wall admitted? The revealed set $R$ seen from the camera, at five
+  frames. Grey: still hidden; orange: uncovered but not yet in the map; green: in the map.
+  Mask aggregation is offline and admits only after the last frame. Voting needs $k$ static
+  observations, so it lags.}
+  \label{fig:timestrip}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/delay_hist.pdf}
+  \caption{Recovery delay (frames between a revealed point first becoming visible and its voxel
+  entering the map), all sequences pooled.}
+  \label{fig:delay}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/tradeoff.pdf}
+  \caption{Contamination (left) and revealed recall (right) against completion ratio as each method's
+  main knob changes: $\theta$ for ours, $k$ for voting, the confidence threshold for native masking,
+  and the dynamic fraction for mask aggregation. $\star$ marks the frozen setting.}
+  \label{fig:tradeoff}
+\end{figure*}

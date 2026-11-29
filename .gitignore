@@ -16,3 +16,6 @@ monst3r/demo_tmp/
 # Checkpoint directories
 checkpoints/
 monst3r/third_party/sam2/checkpoints/
+# Python bytecode
+__pycache__/
+*.pyc

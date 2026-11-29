@@ -1,0 +1,10 @@
+{
+  "note": "PROVISIONAL baseline settings (fake cache). Re-select on MonST3R balloon + moving_obstructing_box with baselines.tune (same tuning sequences as ours), then freeze.",
+  "fusion_from": "fusion/configs/ours.json",
+  "methods": {
+    "native_masking":   {"rule": "native_masking",   "conf_rel": 0.0, "rule_params": {"min_hits": 1}},
+    "temporal_voting":  {"rule": "temporal_voting",  "conf_rel": 0.0, "rule_params": {"k": 5, "min_ratio": 0.0}},
+    "mask_aggregation": {"rule": "mask_aggregation", "conf_rel": 0.0, "mask_w": 2, "mask_r": 5,
+                         "rule_params": {"dyn_frac": 0.0, "dilate": 1, "min_static": 1}}
+  }
+}

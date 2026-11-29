@@ -1,0 +1,50 @@
+{
+  "note": "FROZEN baseline settings, selected by baselines.tune on rgbd_bonn_balloon, rgbd_bonn_removing_obstructing_box (max mean F of completion ratio and 100-contamination). Sweep CSVs: ../sweeps/noisy_6.csv, ../sweeps/noisy_4.csv, ../sweeps/noisy_0.csv, ../sweeps/noisy_5.csv, ../sweeps/noisy_1.csv, ../sweeps/noisy_3.csv, ../sweeps/noisy_2.csv, ../sweeps/noisy_7.csv",
+  "fusion_from": "fusion/configs/ours.json",
+  "methods": {
+    "native_masking": {
+      "rule": "native_masking",
+      "conf_rel": 0.0,
+      "rule_params": {
+        "min_hits": 3
+      },
+      "selected_by": {
+        "F": 72.067,
+        "CR": 98.87,
+        "contam": 43.3,
+        "rev": 99.28
+      }
+    },
+    "temporal_voting": {
+      "rule": "temporal_voting",
+      "conf_rel": 0.0,
+      "rule_params": {
+        "k": 12,
+        "min_ratio": 0.0
+      },
+      "selected_by": {
+        "F": 82.846,
+        "CR": 85.17,
+        "contam": 19.13,
+        "rev": 90.5
+      }
+    },
+    "mask_aggregation": {
+      "rule": "mask_aggregation",
+      "conf_rel": 0.0,
+      "mask_w": 2,
+      "mask_r": 8,
+      "rule_params": {
+        "dyn_frac": 0.25,
+        "dilate": 0,
+        "min_static": 1
+      },
+      "selected_by": {
+        "F": 87.881,
+        "CR": 98.74,
+        "contam": 20.83,
+        "rev": 97.02
+      }
+    }
+  }
+}

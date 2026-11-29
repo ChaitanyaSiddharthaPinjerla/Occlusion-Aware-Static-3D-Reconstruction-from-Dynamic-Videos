@@ -1,0 +1,11 @@
+{
+  "_note": "Ablations of ours (Role B's visibility rule), from the work split. Each run = fusion/configs/ours.json + these overrides. Results go to results/<name>/<seq>/ so Role C's evaluate.py / make_tables.py pick them up. theta/alpha sweeps are in baselines/configs/sweeps.json (ours_theta, ours_alpha).",
+  "ablations": {"method": "ours", "runs": {
+    "ours":                {},
+    "abl_no_seen_through": {"use_seen_through": false},
+    "abl_occ_negative":    {"lam_occ": 1.0},
+    "abl_no_conf":         {"use_conf": false},
+    "abl_no_dynmask":      {"use_dynmask": false, "dyn_candidates": true},
+    "abl_offline":         {"causal": false}
+  }}
+}
