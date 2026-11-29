@@ -1,0 +1,48 @@
+{
+    "cache_version": "1.0",
+    "dataset": "bonn",
+    "sequence": "person_tracking",
+    "num_frames": 110,
+    "image_height": 384,
+    "image_width": 512,
+    "rgb_dtype": "uint8",
+    "rgb_color_order": "RGB",
+    "depth_dtype": "float32",
+    "depth_type": "camera_z_depth",
+    "depth_units": "monst3r_native_scale",
+    "depth_aligned": false,
+    "confidence_source": "initial_confidence",
+    "confidence_cleaned_source": "monst3r_pointcloud_cleaning",
+    "confidence_cleaned_invalid_value": "negative_infinity",
+    "confidence_is_probability": false,
+    "dynamic_mask_static_value": 0,
+    "dynamic_mask_dynamic_value": 255,
+    "pose_convention": "camera_to_world",
+    "pose_coordinate_frame": "monst3r_world",
+    "pose_file_shape": [
+        110,
+        16
+    ],
+    "pose_matrix_shape": [
+        4,
+        4
+    ],
+    "pose_storage_order": "row_major",
+    "intrinsics_shape": [
+        110,
+        3,
+        3
+    ],
+    "frame_ids_format": "original_rgb_filename_one_per_line",
+    "sim3_applied": false,
+    "sim3_convention": "p_target = scale * R @ p_source + t",
+    "statistics": {
+        "depth_min": 0.16515035927295685,
+        "depth_max": 0.5157950520515442,
+        "confidence_min": 0.0012516292044892907,
+        "confidence_max": 3.6092710494995117,
+        "cleaned_invalid_percentage": 86.74394087357955,
+        "dynamic_pixel_percentage": 7.4928977272727275,
+        "enlarged_dynamic_pixel_percentage": 8.038413307883523
+    }
+}

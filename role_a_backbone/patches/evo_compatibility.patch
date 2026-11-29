@@ -1,0 +1,28 @@
+diff --git a/dust3r/utils/vo_eval.py b/dust3r/utils/vo_eval.py
+index 8f95a8e..6724216 100644
+--- a/dust3r/utils/vo_eval.py
++++ b/dust3r/utils/vo_eval.py
+@@ -185,7 +185,6 @@ def eval_metrics(pred_traj, gt_traj=None, seq="", filename="", sample_stride=1):
+     ate_result = main_ape.ape(
+         traj_ref,
+         traj_est,
+-        est_name="traj",
+         pose_relation=PoseRelation.translation_part,
+         align=True,
+         correct_scale=True,
+@@ -200,7 +199,6 @@ def eval_metrics(pred_traj, gt_traj=None, seq="", filename="", sample_stride=1):
+         rpe_rots_result = main_rpe.rpe(
+             traj_ref,
+             traj_est,
+-            est_name="traj",
+             pose_relation=PoseRelation.rotation_angle_deg,
+             align=True,
+             correct_scale=True,
+@@ -217,7 +215,6 @@ def eval_metrics(pred_traj, gt_traj=None, seq="", filename="", sample_stride=1):
+         rpe_transs_result = main_rpe.rpe(
+             traj_ref,
+             traj_est,
+-            est_name="traj",
+             pose_relation=PoseRelation.translation_part,
+             align=True,
+             correct_scale=True,

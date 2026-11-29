@@ -1,0 +1,70 @@
+{
+    "dataset": "Bonn RGB-D Dynamic",
+    "reference": {
+        "paper": "MonST3R: A Simple Approach for Estimating Geometry in the Presence of Motion",
+        "arxiv": "2410.03825",
+        "table": 2,
+        "depth_alignment": "per-sequence scale and shift",
+        "abs_rel": 0.063,
+        "delta_1": 0.964,
+        "delta_1_percent": 96.4,
+        "sequences": [
+            "balloon2",
+            "crowd2",
+            "crowd3",
+            "person_tracking2",
+            "synchronous"
+        ]
+    },
+    "our_all_sequences": {
+        "num_sequences": 10,
+        "sequences": [
+            "balloon",
+            "balloon2",
+            "crowd",
+            "crowd2",
+            "moving_obstructing_box",
+            "placing_obstructing_box",
+            "removing_obstructing_box",
+            "person_tracking",
+            "synchronous",
+            "static"
+        ],
+        "num_frames": 1100,
+        "valid_pixels": 284751606,
+        "abs_rel": 0.04468706706795541,
+        "delta_1": 0.9814918509611508,
+        "delta_1_percent": 98.14918509611508
+    },
+    "our_overlapping_sequences": {
+        "num_sequences": 3,
+        "sequences": [
+            "balloon2",
+            "crowd2",
+            "synchronous"
+        ],
+        "num_frames": 330,
+        "valid_pixels": 84912723,
+        "abs_rel": 0.06673983765357351,
+        "delta_1": 0.9619578489984946,
+        "delta_1_percent": 96.19578489984946
+    },
+    "missing_official_sequences": [
+        "crowd3",
+        "person_tracking2"
+    ],
+    "evaluation_protocol": {
+        "frames_per_sequence": 110,
+        "depth_alignment": "per-sequence LAD scale and shift",
+        "aggregation": "valid-pixel-weighted average",
+        "association": "official index-based association",
+        "maximum_gt_depth_m": 70
+    },
+    "limitations": [
+        "Only three of the five official Bonn sequences overlap.",
+        "The ten-sequence result is not directly comparable to the paper.",
+        "The original paper does not report Bonn camera pose metrics.",
+        "Ground-truth scale and shift are used for depth evaluation.",
+        "Results are a backbone sanity check, not an exact reproduction."
+    ]
+}

@@ -1,0 +1,51 @@
+# Upstream MonST3R repository
+monst3r/
+
+# Datasets and generated caches
+datasets/
+cache/
+checkpoints/
+raw_predictions/
+geometry_checks/
+
+# Model weights
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Generated 3D files
+*.ply
+*.glb
+*.obj
+*.pcd
+
+# Logs and temporary files
+logs/
+*.log
+*.out
+*.err
+*.bak
+*.partial/
+*.backup_*/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Local environments
+.venv/
+venv/
+.env
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
