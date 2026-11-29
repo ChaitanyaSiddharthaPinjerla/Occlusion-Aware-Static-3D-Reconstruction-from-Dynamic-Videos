@@ -26,6 +26,10 @@ def main():
         d = os.path.dirname(m)
         seq, meth = os.path.basename(d), os.path.basename(os.path.dirname(d))
         M = json.load(open(m))
+        rt = M.get("runtime_s_per_frame")
+        if (rt is None or rt != rt) and os.path.exists(os.path.join(d, "runtime.json")):
+            rt = json.load(open(os.path.join(d, "runtime.json"))).get("s_per_frame")   # fuse's own timing
+        rt = float("nan") if rt is None else float(rt)
         if seq not in trees:
             trees[seq] = cKDTree(np.load(os.path.join(a.gt_dir, seq + ".npz"))["points"].astype(float))
         L = np.load(os.path.join(d, "accept_log.npz"))
@@ -35,7 +39,7 @@ def main():
               f"{M['completion_ratio']:6.1f} {M['contamination']:7.1f} {100 * (dd > .1).mean():6.2f} "
               f"{M['revealed_recall']:6.1f} {M['recovery_delay_frames']:5.1f}"
               f"({M.get('recovery_delay_median_frames', float('nan')):.0f}) "
-              f"{1000 * M['runtime_s_per_frame']:5.0f}")
+              f"{1000 * rt:5.0f}")
 
 
 if __name__ == "__main__":
