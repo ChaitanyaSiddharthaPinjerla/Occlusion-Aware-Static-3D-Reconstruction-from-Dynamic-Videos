@@ -20,7 +20,7 @@ python -m fusion.fuse --cache-root $BONN_CACHE --seqs balloon --config fusion/co
 `--sim3-root` accepts `<seq>/sim3.json` and `<seq>.json`, with `<seq>` either `balloon` or `rgbd_bonn_balloon`.
 **If a sequence scores badly with those files** (balloon did: 44 cm accuracy), the usual cause is the fit.
 It fits camera centres only, and when the camera moves along nearly one line, the rotation about that line is
-left unconstrained. `fusion/tools/fit_sim3_pose.py` takes the rotation from the camera orientations instead,
+left unconstrained. `fusion/tools/fit_sim3_pose.py` fits the Sim(3) to matching pixels of the cache depth and Bonn's sensor depth instead (no camera motion needed),
 and with `--icp` it refines the result against the scan. It prints how far the static depth points are from the
 scan under each Sim(3):
 ```bash
