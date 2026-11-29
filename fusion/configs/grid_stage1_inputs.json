@@ -1,6 +1,6 @@
 {
   "note": "Stage 1 on MonST3R balloon (+ moving_obstructing_box once its window is fixed): pick inputs and depth tolerance with the default rule. All methods must then use the chosen conf_name / mask_name.",
-  "base": {},
+  "base": {"intrinsics": "bonn"},
   "grid": {
     "conf_name": ["conf", "conf_cleaned"],
     "mask_name": ["dynmask", "dynmask_enlarged"],
