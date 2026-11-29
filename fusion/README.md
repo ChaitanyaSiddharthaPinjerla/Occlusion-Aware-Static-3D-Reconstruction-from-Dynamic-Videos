@@ -18,7 +18,17 @@ python -m fusion.fuse --cache-root $BONN_CACHE --seqs balloon --config fusion/co
     --sim3-root $SIM3 --results-root ~/results
 ```
 `--sim3-root` accepts `<seq>/sim3.json` and `<seq>.json`, with `<seq>` either `balloon` or `rgbd_bonn_balloon`.
-To fit a sequence yourself, write the file into a folder you own (the cache is read-only):
+**If a sequence scores badly with those files** (balloon did: 44 cm accuracy), the usual cause is the fit.
+It fits camera centres only, and when the camera moves along nearly one line, the rotation about that line is
+left unconstrained. `fusion/tools/fit_sim3_pose.py` takes the rotation from the camera orientations instead,
+and with `--icp` it refines the result against the scan. It prints how far the static depth points are from the
+scan under each Sim(3):
+```bash
+python -m fusion.tools.fit_sim3_pose --cache $BONN_CACHE/balloon --seq $BONN_RAW/rgbd_bonn_balloon \
+    --fix role_c_eval/fixes/rgbd_bonn_balloon.json --gt ~/gt/rgbd_bonn_balloon.npz \
+    --compare $SIM3/balloon/sim3.json --icp --out ~/sim3_pose/balloon/sim3.json
+```
+To fit a sequence with Role C's centres-only fit, write the file into a folder you own (the cache is read-only):
 `python role_c_eval/fit_sim3.py --cache $BONN_CACHE/balloon --seq $BONN_RAW/rgbd_bonn_balloon --fix role_c_eval/fixes/rgbd_bonn_balloon.json --out ~/sim3_scan/balloon/sim3.json`.
 Folder names `balloon/` and `rgbd_bonn_balloon/` both work, and outputs always go to
 `results/<method>/rgbd_bonn_<seq>/` so they match Role C's `gt/` files.
