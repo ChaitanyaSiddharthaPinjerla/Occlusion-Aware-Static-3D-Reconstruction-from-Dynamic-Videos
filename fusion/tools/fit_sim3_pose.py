@@ -170,6 +170,7 @@ def main():
     ap.add_argument("--compare", default=None, help="existing sim3.json to compare against")
     ap.add_argument("--icp", action="store_true", help="refine on the scan points (needs --gt)")
     ap.add_argument("--icp-rigid", action="store_true", help="ICP keeps the starting scale")
+    ap.add_argument("--intrinsics", default=None, help='"bonn" = use Bonn calibration instead of the cache K')
     ap.add_argument("--eval-code", default=os.path.join(REPO, "role_c_eval"))
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -181,7 +182,7 @@ def main():
     from fusion.cache import Cache, load_sim3
 
     seq = BonnSequence(a.seq, convention=a.convention, fix=a.fix)
-    cache = Cache(a.cache)                      # poses/depth only; its own sim3.json is ignored here
+    cache = Cache(a.cache, intrinsics=a.intrinsics)                      # poses/depth only; its own sim3.json is ignored here
     idx = seq.indices_from_ids(cache.frame_ids)
     T_pred = cache.poses
     T_gt = np.stack([seq.pose_scan(i) for i in idx])

@@ -33,6 +33,7 @@ FUSION_DEFAULTS = dict(
     conf_name="conf",    # input files: conf | conf_cleaned   (shared by every method)
     mask_name="dynmask", #              dynmask | dynmask_enlarged
     sim3_root=None,      # folder of scan-frame sim3 fits (when the cache's own sim3.json is not scan frame)
+    intrinsics=None,     # None = cache's intrinsics.npy (MonST3R's estimate) | "bonn" (calibration) | .npy path
     voxel_size=0.02,     # metres, scan frame
     conf_min=0.0,        # raw confidence needed to create a candidate voxel
     conf_ref="median",   # weight = clip(conf / conf_ref, 0, w_max); "median" = per-sequence median
@@ -213,7 +214,7 @@ def fuse(cache_dir, rule="ours", params=None, out_dir=None, verbose=True):
     R = make_rule(rule, rp)
 
     cache = Cache(cache_dir, load_rgb=True, conf_name=p["conf_name"], mask_name=p["mask_name"],
-                  sim3_root=p["sim3_root"])
+                  sim3_root=p["sim3_root"], intrinsics=p["intrinsics"])
     conf_ref = cache.conf_median() if p["conf_ref"] == "median" else float(p["conf_ref"])
     conf_ref = conf_ref if conf_ref > 0 else 1.0
     store = VoxelStore(p["voxel_size"])
@@ -271,7 +272,7 @@ def fuse(cache_dir, rule="ours", params=None, out_dir=None, verbose=True):
         **{k: np.asarray(v) for k, v in R.extra_log().items()},
     )
     info = dict(sequence=canon(cache.name), cache_dir=os.path.abspath(cache_dir),
-                sim3=os.path.abspath(cache.sim3_path), sim3_scale=cache.sim3_scale, rule=R.name, n_frames=len(cache), n_voxels=int(len(store)),
+                sim3=os.path.abspath(cache.sim3_path), sim3_scale=cache.sim3_scale, K=cache.K[0].tolist(), rule=R.name, n_frames=len(cache), n_voxels=int(len(store)),
                 n_in_map=int(accepted.sum()), s_per_frame=t_total / len(cache), conf_ref=conf_ref,
                 case_fraction={nm: float(c) for nm, c in
                                zip(["unobserved", "visible", "occluded", "seen_through"],

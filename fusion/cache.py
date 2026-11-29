@@ -73,6 +73,23 @@ def cache_dir_for(cache_root, seq):
     raise FileNotFoundError(f"no cache folder for {seq} in {cache_root}")
 
 
+# Bonn's calibrated intrinsics at 640x480 (same values as role_c_eval/eval3d/geometry.py BONN_K)
+BONN_K = np.array([[542.822841, 0.0, 315.593520],
+                   [0.0, 542.576870, 237.756098],
+                   [0.0, 0.0, 1.0]])
+BONN_HW = (480, 640)
+
+
+def load_intrinsics(spec, H, W):
+    """spec: "bonn" (Bonn calibration rescaled to HxW) or a .npy path ((3,3) or (N,3,3), at HxW)."""
+    if spec == "bonn":
+        K = BONN_K.copy()
+        K[0] *= W / BONN_HW[1]
+        K[1] *= H / BONN_HW[0]
+        return K
+    return np.load(spec).astype(np.float64)
+
+
 def find_sim3(cache_dir, sim3_root=None):
     """sim3.json to use. With sim3_root (e.g. scan-frame fits written outside the read-only
     cache), looks for <root>/<seq>/sim3.json or <root>/<seq>.json, with <seq> = balloon or
@@ -89,7 +106,8 @@ def find_sim3(cache_dir, sim3_root=None):
 
 
 class Cache:
-    def __init__(self, cache_dir, load_rgb=False, conf_name="conf", mask_name="dynmask", sim3_root=None):
+    def __init__(self, cache_dir, load_rgb=False, conf_name="conf", mask_name="dynmask", sim3_root=None,
+                 intrinsics=None):
         self.dir = cache_dir
         self.name = os.path.basename(os.path.normpath(cache_dir))
         self.conf_name, self.mask_name = conf_name, mask_name
@@ -97,6 +115,10 @@ class Cache:
         self.sim3_path = find_sim3(cache_dir, sim3_root)
         self.S, self.sim3_scale = load_sim3(self.sim3_path)
         K = np.load(os.path.join(cache_dir, "intrinsics.npy")).astype(np.float64)
+        self.intrinsics = intrinsics          # None = the cache's own (MonST3R's estimate)
+        if intrinsics:
+            H, W = np.load(self._p("depth", 0, "npy"), mmap_mode="r").shape[:2]
+            K = load_intrinsics(intrinsics, H, W)
         self.K = np.broadcast_to(K, (len(self.poses), 3, 3)) if K.ndim == 2 else K
         with open(os.path.join(cache_dir, "frame_ids.txt")) as f:
             self.frame_ids = [l.split()[-1] for l in f if l.strip() and not l.startswith("#")]

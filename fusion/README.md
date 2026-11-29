@@ -36,7 +36,10 @@ Check `config.json` in each output: it records which `sim3` file and scale were 
 
 Input choice (`fusion` section of the config; every method shares it):
 `conf_name` = `conf` | `conf_cleaned` (−inf = removed by MonST3R's cleaning, treated as no depth),
-`mask_name` = `dynmask` | `dynmask_enlarged`.
+`mask_name` = `dynmask` | `dynmask_enlarged`,
+`intrinsics` = none (the cache's `intrinsics.npy`, MonST3R's estimate) | `"bonn"` (Bonn's calibration, rescaled to the
+cache resolution). MonST3R overestimates the focal length by 17–28% when the camera barely moves (crowd2, synchronous).
+The fit tools take the same option, as `--intrinsics bonn`.
 
 ## Run
 

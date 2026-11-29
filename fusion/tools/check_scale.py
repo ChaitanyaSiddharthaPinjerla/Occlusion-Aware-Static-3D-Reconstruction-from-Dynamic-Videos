@@ -29,6 +29,7 @@ def main():
     ap.add_argument("--sim3", nargs="*", default=[])
     ap.add_argument("--conf-name", default="conf")
     ap.add_argument("--every", type=int, default=5)
+    ap.add_argument("--intrinsics", default=None, help='"bonn" = use Bonn calibration instead of the cache K')
     ap.add_argument("--eval-code", default=os.path.join(REPO, "role_c_eval"))
     a = ap.parse_args()
 
@@ -36,7 +37,7 @@ def main():
     from eval3d.io import BonnSequence
     from fusion.cache import Cache, load_sim3
 
-    c = Cache(a.cache, conf_name=a.conf_name)
+    c = Cache(a.cache, conf_name=a.conf_name, intrinsics=a.intrinsics)
     seq = BonnSequence(a.seq)
     idx = seq.indices_from_ids(c.frame_ids)
     T_gt = np.stack([seq.pose_scan(i) for i in idx])
