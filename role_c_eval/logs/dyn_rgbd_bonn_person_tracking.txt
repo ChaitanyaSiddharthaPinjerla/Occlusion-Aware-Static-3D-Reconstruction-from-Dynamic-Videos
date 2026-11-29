@@ -1,0 +1,8 @@
+
+rgbd_bonn_person_tracking: 580 frames, sampled every 5
+people in view over time (each char = 5 frames, '@' = 81.2% of the image):
+  frame     0 |.......................................:-----==+**#%@@@@@@@@%%##*++=--::...                         |
+  frame   500 |                |
+
+  standard window  (start 30): movement score   189.7
+  BEST window (start 221): movement score  1412.8  (100% of its frames have >1% people; camera travels 1.26 m)

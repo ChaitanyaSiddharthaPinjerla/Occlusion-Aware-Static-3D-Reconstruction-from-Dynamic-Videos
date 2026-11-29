@@ -1,0 +1,7 @@
+
+rgbd_bonn_balloon2: 469 frames, sampled every 5
+people in view over time (each char = 5 frames, '@' = 20.8% of the image):
+  frame     1 |########@%%#@%%###*+=-=+*%@@%##**##%%%@@#######**+======++******%%*=-:.   ...:=+=+++++*###*+++|
+
+  standard window  (start 30): movement score   346.4
+  BEST window (start 123): movement score   378.7  (100% of its frames have >1% people; camera travels 0.63 m)

@@ -1,0 +1,28 @@
+
+rgbd_bonn_removing_obstructing_box: 30 frames, 493,796 sensor points
+
+A. all points:            25%= 1.38  50%= 4.29  75%=65.76  90%= 92.30 cm   within 5 cm  52.7%
+B. how far sensor points are from the scan:
+      0-   5 cm:  52.7%   (on the scan)
+      5-  15 cm:   8.8%   (noise / small misalignment)
+     15-  50 cm:   8.4%   (people, balloons, clutter)
+     50- 999 cm:  30.1%   (areas the scan doesn't cover)
+   static-looking points only: median 1.81 cm
+
+C. by depth (static-looking points):
+   0.0-1.5 m: median  0.59 cm  (2,821 pts)
+   1.5-2.5 m: median  1.39 cm  (135,726 pts)
+   2.5-3.5 m: median  2.34 cm  (161,172 pts)
+   3.5-6.0 m: median  2.47 cm  (4,090 pts)
+
+D. per-frame median (static-looking points):
+    1.4  1.4  1.4  1.0  1.5  2.8  2.3  2.4  2.5  2.7  2.7  3.1  3.2  3.4  3.6  3.5  2.3  2.7  2.1  1.4  2.0  1.5  1.8  1.7  2.3  1.8  1.5  1.7  2.3  2.7
+   best 0.96  worst 3.56  spread 0.70 cm
+
+E. ICP correction: translation 4.14 cm, rotation 0.89 deg
+   static-looking median: before 1.82 cm -> after 1.60 cm
+
+VERDICT:
+   Alignment is fine. The remaining error is sensor noise, people/balloons, and
+   parts of the room the scan doesn't cover. Keep --convention bonn_official.
+   correction saved to fixes/rgbd_bonn_removing_obstructing_box.json

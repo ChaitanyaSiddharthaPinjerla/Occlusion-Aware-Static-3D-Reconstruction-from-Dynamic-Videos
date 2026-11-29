@@ -1,0 +1,26 @@
+
+rgbd_bonn_crowd2: 30 frames, 482,553 sensor points
+
+A. all points:            25%= 1.37  50%= 4.10  75%=18.77  90%=112.71 cm   within 5 cm  54.4%
+B. how far sensor points are from the scan:
+      0-   5 cm:  54.4%   (on the scan)
+      5-  15 cm:  18.7%   (noise / small misalignment)
+     15-  50 cm:   5.4%   (people, balloons, clutter)
+     50- 999 cm:  21.5%   (areas the scan doesn't cover)
+   static-looking points only: median 2.28 cm
+
+C. by depth (static-looking points):
+   1.5-2.5 m: median  1.56 cm  (54,113 pts)
+   2.5-3.5 m: median  2.32 cm  (239,776 pts)
+   3.5-6.0 m: median  3.41 cm  (58,759 pts)
+
+D. per-frame median (static-looking points):
+    2.2  1.7  4.1  2.5  2.1  5.0  1.8  2.0  2.4  3.2  1.6  4.2  1.5  1.8  2.0  1.9  1.8  2.3  3.4  3.0  2.4  2.6  2.2  2.6  1.8  2.2  2.6  2.1  2.0  2.2
+   best 1.50  worst 5.05  spread 0.81 cm
+
+E. ICP correction: translation 4.78 cm, rotation 0.68 deg
+   static-looking median: before 2.27 cm -> after 2.27 cm
+
+VERDICT:
+   Alignment is fine. The remaining error is sensor noise, people/balloons, and
+   parts of the room the scan doesn't cover. Keep --convention bonn_official.
