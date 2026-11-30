@@ -39,7 +39,7 @@ between frames.
 | removing_obstructing_box | 1.40°, ×0.973 | 2.5 cm | 61.5% | 6.68–7.83 (15%) | +0.03 | 1.088 | main |
 | crowd | 1.98°, ×0.967 | **5.2 cm** | 49.1% | 7.83–8.81 (12%) | +0.55 | 1.228 | alignment-limited |
 | person_tracking | **7.23°, ×0.789** | **5.9 cm** | 46.4% | 7.29–8.21 (12%) | +0.75 | 1.085 | alignment-limited |
-| placing_obstructing_box | – | – | – | – | – | – | pending (Role A rerun) |
+| placing_obstructing_box | 2.84°, ×1.007 | **93.1 cm** | 28.9% | 5.26–12.99 (92%) | −0.10 | 1.040 | alignment-limited (cache) |
 
 Spread = (max − min) / median of the per-frame depth scale, from `fusion/tools/check_scale.py --per-frame --every 2`.
 
@@ -47,6 +47,11 @@ Spread = (max − min) / median of the per-frame depth scale, from `fusion/tools
 how much of the frame people cover, so MonST3R's depth itself is inconsistent there. They are reported in a separate
 group using the full-ICP fits stored here. Comparisons between methods remain fair, since every method shares the
 alignment, but their absolute numbers are less reliable. This grouping was decided before any method was scored on them.
+
+**placing_obstructing_box:** ICP converges (it moves the fit by only 2.8°), but the median distance is still 93 cm. The
+cache's depth scale is about 5.3 for frames 0–38, then climbs to 13.0 by frame 70 as the scene comes closer (sensor
+median depth 3.0 → 1.7 m), and settles at 8.3–8.8. No single Sim(3) can cover a 92% scale jump. This is the sequence that
+hit a NaN during MonST3R's global optimisation. Its numbers mostly measure this cache failure, not fusion.
 
 **Depth-scale drift (moving_obstructing_box, removing_obstructing_box):** the per-frame scale follows scene distance. On
 box it is 6.3–7.2 when the scene is about 1 m away (frames 0–16) and about 8.6 at frames 18–38, then steady within 1% at

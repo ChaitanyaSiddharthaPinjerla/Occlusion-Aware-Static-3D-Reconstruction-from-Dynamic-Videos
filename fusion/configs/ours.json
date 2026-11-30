@@ -1,7 +1,7 @@
 {
   "method": "ours",
   "rule": "ours",
-  "note": "CANDIDATE (not frozen yet). Tuned on MonST3R balloon + moving_obstructing_box with alignment/sim3_bonnK: stage 1/1b (inputs, tolerances), stage 2 (rule, at theta 3), freeze check (stage-1b grid x theta 2/3 at the shipped rho) -> dynmask, alpha 0.02, delta_min 0.03, vis_band 0.25, theta 2. Last step: grid_final_rule.json re-tunes k_min/rho/lam around theta 2; its rule winner is frozen with no further sweeps. Selection rule: both sequences reach completion >= 90 and revealed recall >= 90; rank by mean contamination; within 0.5 pt of the best, take the largest worst-case completion; remaining ties go to the larger tolerance. intrinsics=bonn: team decision 2026-11-29.",
+  "note": "FROZEN 2026-11-29. Do not change; every reported number uses this file with --sim3-root alignment/sim3_bonnK. Tuned only on MonST3R balloon + moving_obstructing_box: stage 1/1b (inputs, tolerances), stage 2 (rule, theta 3), freeze check (grid_freeze_check.json, stage-1b grid x theta 2/3 at shipped rule values), final rule sweep (grid_final_rule.json; its rule winner frozen as-is by the stopping rule). Selection rule: both sequences reach completion >= 90 and revealed recall >= 90; rank by mean contamination; within 0.5 pt of the best, take the largest worst-case completion; remaining ties go to the larger tolerance. Tuning result: balloon 2.97 cm acc / 91.08 comp / 12.73 contam / 93.26 rev rec; moving_obstructing_box 6.98 / 91.40 / 23.52 / 93.68. intrinsics=bonn: team decision.",
   "fusion": {
     "intrinsics": "bonn",
     "conf_name": "conf",
@@ -22,7 +22,7 @@
     "theta": 2.0,
     "theta_low": 1.0,
     "k_min": 2,
-    "rho": 0.2,
+    "rho": 0.35,
     "lam": 1.0,
     "lam_occ": 0.0,
     "w_dyn": 0.0,
