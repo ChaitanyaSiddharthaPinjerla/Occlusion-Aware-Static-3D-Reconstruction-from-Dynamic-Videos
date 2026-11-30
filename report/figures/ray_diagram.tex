@@ -1,0 +1,63 @@
+% Ray diagram for Sec. Method (Role B). Needs \usepackage{tikz} and \usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}.
+\begin{tikzpicture}[x=0.95cm,y=0.95cm,font=\footnotesize,
+    ray/.style={line width=0.7pt},
+    vox/.style={draw=black,line width=0.5pt,minimum size=5pt,inner sep=0pt},
+    lbl/.style={align=left,inner sep=1pt}]
+  % colours
+  \definecolor{cvis}{RGB}{26,133,74}
+  \definecolor{cocc}{RGB}{120,120,120}
+  \definecolor{cst}{RGB}{200,40,40}
+  \definecolor{cperson}{RGB}{245,190,120}
+
+  % wall (static background) and floor hint
+  \fill[black!8] (7.0,-2.3) rectangle (7.35,2.6);
+  \draw[line width=1.1pt] (7.0,-2.3) -- (7.0,2.6);
+  \node[rotate=90,anchor=south] at (7.35,0.15) {static wall};
+
+  % person now (time t) and where it stood earlier (t' < t)
+  \fill[cperson,rounded corners=3pt] (3.2,0.55) rectangle (3.9,2.0);
+  \node[anchor=south] at (3.55,2.0) {person at $t$};
+  \draw[dashed,rounded corners=3pt,line width=0.6pt] (4.55,-1.9) rectangle (5.25,-0.45);
+  \node[anchor=north,lbl] at (4.9,-1.9) {person at $t'{<}t$\\(mask missed it)};
+
+  % camera at time t
+  \coordinate (C) at (0,0);
+  \draw[fill=black!15,line width=0.6pt] (C) -- (0.55,0.32) -- (0.55,-0.32) -- cycle;
+  \node[anchor=east] at (-0.05,0) {camera $t$};
+
+  % (1) visible: ray reaches the wall voxel, measured depth D ~ z
+  \draw[ray,cvis] (C) -- (7.0,0.1);
+  \node[vox,fill=cvis] (v1) at (7.0,0.1) {};
+  % tolerance band along ray 1: [D - delta, D + delta] light, [D - beta delta, D + beta delta] dark
+  \draw[cvis!35,line width=4pt] (6.35,0.091) -- (7.65,0.109);
+  \draw[cvis,line width=4pt] (6.84,0.098) -- (7.16,0.102);
+  \draw[decorate,decoration={brace,amplitude=3pt,mirror},line width=0.4pt] (6.35,-0.12) -- (7.65,-0.10)
+    node[midway,below=2pt] {$\pm\delta(z)$};
+  \node[anchor=south,cvis] at (6.95,0.2) {$\pm\beta\delta$};
+
+  % (2) occluded: wall voxel behind the person; the ray stops at the person (D < z - delta)
+  \draw[ray,cocc] (C) -- (3.2,0.8686);
+  \draw[ray,cocc,densely dotted] (3.2,0.8686) -- (7.0,1.9);
+  \fill[cocc] (3.2,0.8686) circle (1.6pt);
+  \node[vox,fill=white] (v2) at (7.0,1.9) {};
+  \node[anchor=south east,lbl,cocc] at (2.9,0.95) {measured depth $D$};
+
+  % (3) seen-through: stale voxel left by the person at t'; the ray now passes it and hits the wall (D > z + delta)
+  \draw[ray,cst] (C) -- (7.0,-1.556);
+  \node[vox,fill=cst] (v3) at (4.9,-1.089) {};
+  \fill[cst] (7.0,-1.556) circle (1.6pt);
+
+  % legend (right)
+  \begin{scope}[shift={(8.15,1.85)}]
+    \node[vox,fill=cvis] at (0,0) {};
+    \node[anchor=west,lbl] at (0.2,0) {\textbf{visible}: $|z-D|<\beta\delta$ \;$\Rightarrow +w$};
+    \node[vox,fill=white] at (0,-0.75) {};
+    \node[anchor=west,lbl] at (0.2,-0.75) {\textbf{occluded}: $D<z-\delta$ \;$\Rightarrow 0$\\[-1pt]
+      \textit{hidden is not evidence of absence}};
+    \node[vox,fill=cst] at (0,-1.6) {};
+    \node[anchor=west,lbl] at (0.2,-1.6) {\textbf{seen-through}: $D>z+\delta$ \;$\Rightarrow -\lambda w$\\[-1pt]
+      \textit{the ray passed through it}};
+    \node[anchor=west,lbl] at (-0.1,-2.45) {$z$: depth of the voxel centre in camera $t$\\[-1pt]
+      $D$: MonST3R depth at its pixel};
+  \end{scope}
+\end{tikzpicture}
