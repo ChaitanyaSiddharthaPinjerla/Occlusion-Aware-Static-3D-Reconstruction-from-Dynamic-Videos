@@ -222,12 +222,17 @@ Within a sequence, MonST3R's translation scale also disagrees with its depth sca
 \texttt{balloon}. Across $50$ frames of camera motion that alone leaves about $5$\,cm of inconsistency,
 which is larger than the visible band.
 
-\paragraph{Slow or stationary people.}
-Seen-through evidence needs a ray through the stale voxel, so the person has to move out of that line of
-sight. Leftover points from someone who stays put, or moves along the viewing direction, are never seen
-through. They are removed only if the dynamic mask covers them, through the $w_{\text{dyn}}=0$ term and
-the ratio test. \TODO{fraction of remaining contamination never seen through, on the MonST3R runs
-(\texttt{n\_seen}=0 in \texttt{accept\_log.npz}); qualitative example from \texttt{balloon}.}
+\paragraph{Seen-through evidence is sparse, and most of the contamination is depth error.}
+A voxel is removed by seen-through evidence only if a later ray passes behind it, which needs the camera or
+the occluder to move enough to look past it. On these short, mostly forward-moving sequences that seldom
+happens. Pooled over the six main sequences, 85.3\% of the contaminated voxels in the final maps never
+had a seen-through observation, but neither did 84.0\% of the correct voxels (within 5\,cm of the scan).
+So the seen-through test cannot reach most of what remains, however $\rho$ and $\lambda$ are tuned. Most of
+what remains is not leftover dynamic content either. Contamination falls from 20.8\% at $\tau=5$\,cm to
+6.8\% at 10\,cm (main-six mean), which suggests that about two-thirds of it is static surface placed
+5--10\,cm off by MonST3R's depth, which no admission rule can correct. Leftovers of people who stay put,
+or move along the viewing direction, are never seen through; they are removed only where the dynamic
+mask covers them, through the zero weight on masked pixels and the ratio test.
 
 \paragraph{What we rely on.}
 The rule needs a usable dynamic mask (\TODO{effect from the no-mask ablation on the MonST3R runs})
