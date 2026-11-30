@@ -1,0 +1,241 @@
+% ============================================================================
+% Role B sections: Method (fusion + visibility rule), evaluation alignment, limitations.
+% Needs: \usepackage{amsmath,booktabs,graphicx,tikz}
+%        \usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+%        \newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}   (same macro as roleD_sections.tex)
+% Bib entries: report/roleD_refs.bib + report/roleB_refs.bib
+% Expects \label{sec:experiments} (Role C) and \label{sec:baselines}, \label{sec:ablations} (Role D).
+% Not compiled yet (no LaTeX on this machine); structure, refs and cite keys were checked by script.
+% Code: fusion/ (fuse.py, rules.py), frozen config fusion/configs/ours.json,
+%       alignment: fusion/tools/fit_sim3_pose.py, alignment/README.md.
+% ============================================================================
+
+\section{Method}
+\label{sec:method}
+
+Our method takes MonST3R's per-frame outputs~\cite{zhang2025monst3r} and fuses them into a single static
+map. It updates the map causally, frame by frame. The backbone gives four things for each frame $t$: a
+depth map $D_t$, a confidence map $C_t$, a dynamic mask $M_t$ ($M_t(\mathbf{u})=1$ for moving content), and
+a camera-to-world pose $T_t$. We use the camera's calibrated intrinsics $K$
+(Sec.~\ref{sec:alignment}). The question at every frame is which 3D surfaces belong in the static map.
+A surface that is currently hidden behind a moving person should stay. A ``surface'' left behind
+by a person the mask missed should be removed, because later frames see through it. A surface
+uncovered when an occluder leaves should enter the map as soon as there is enough evidence for it.
+Every method in the paper runs in the same fusion module and differs only in the \emph{admission
+rule} of Sec.~\ref{sec:method:rule} (baselines: Sec.~\ref{sec:baselines}).
+
+\subsection{Voxel map and candidates}
+\label{sec:method:map}
+
+The map is a sparse hash of voxels of side $\nu=2$\,cm. At frame $t$, every pixel $\mathbf{u}$ with
+$D_t(\mathbf{u})>0$ and $M_t(\mathbf{u})=0$ is back-projected,
+$\mathbf{X}=A_t\,[\,D_t(\mathbf{u})\,K^{-1}\tilde{\mathbf{u}};\,1\,]$, where
+$A_t=S\,T_t$ maps camera $t$ into the laser-scan frame and $S$ is the evaluation Sim(3)
+(Sec.~\ref{sec:alignment}). Building the map directly in the scan frame changes nothing about the
+decisions: every test below is done in camera $t$, and $S$ is used only to express tolerances in
+metres. Each point is assigned to the voxel $\lfloor\mathbf{X}/\nu\rfloor$. A voxel keeps the
+running centroid $\bar{\mathbf{x}}_v$ of its points. A key seen for the first time becomes a
+\emph{candidate}. Candidates are never deleted. The rule only moves them into and out of the static
+map $\mathcal{S}_t$, and the final map is $\mathcal{S}_T$, the centroids of the voxels in the map after the
+last frame. Pixels on the dynamic mask create no candidates.
+
+\subsection{Visible, occluded and seen-through}
+\label{sec:method:vis}
+
+At every frame, \emph{all} candidates are tested against the current depth map, not only those that
+received points. This is what lets the map react to a surface being uncovered, or to a ray passing
+through a stale voxel. For candidate $v$, let $\mathbf{x}_c=A_t^{-1}\bar{\mathbf{x}}_v$ be its centre in
+camera $t$, with depth $z$ and pixel $\mathbf{u}=\pi(K\mathbf{x}_c)$. Let $D=D_t(\mathbf{u})$ be the
+measured depth there. Learned depth errors grow with distance, so the tolerance grows with depth:
+$\delta(z)=\max(\delta_{\min},\,\alpha z)$, in metres. The voxel is then classified as
+(Fig.~\ref{fig:rays})
+\begin{align*}
+  \textsc{visible}      &: |z-D| < \beta\,\delta(z), \\
+  \textsc{occluded}     &: D < z-\delta(z), \\
+  \textsc{seen-through} &: D > z+\delta(z)\ \text{and}\ \min_{\mathbf{u}'\in\mathcal{N}_{3\times3}(\mathbf{u})} D_t(\mathbf{u}') > z+\delta(z),
+\end{align*}
+and \textsc{unobserved} otherwise. That covers voxels outside the image, behind the near plane
+($z<0.1$\,m), or on a pixel with no valid depth, and voxels in the ambiguous band
+$\beta\delta\le|z-D|\le\delta$. With $\beta<1$, only confident agreement counts as support,
+and depths that are neither clearly the same nor clearly different are ignored. The $3\times3$
+minimum is an edge guard: at a depth discontinuity, a voxel on the near side of the edge can project onto
+a background pixel because of a one-pixel error, and the guard stops it being counted as seen-through.
+
+\begin{figure*}[t]
+  \centering
+  \resizebox{0.92\linewidth}{!}{\input{figures/ray_diagram.tex}}
+  \caption{The three cases for a candidate voxel at frame $t$. \textbf{Green}: the ray reaches the
+  wall voxel and the measured depth agrees within $\beta\delta$, so the voxel gets positive evidence.
+  \textbf{White}: the wall voxel is behind the person, so the ray stops early ($D<z-\delta$). This
+  is \emph{occlusion}, and it counts as \emph{no} evidence: the wall is hidden, not absent.
+  \textbf{Red}: a voxel left behind at $t'$ when the mask missed the person. At $t$ the ray passes
+  through it and hits the wall behind ($D>z+\delta$), which is negative evidence. Temporal voting
+  treats the white and red cases alike (``not seen as static'') and therefore delays or rejects walls
+  that are often hidden. Separating them is the core of our rule.}
+  \label{fig:rays}
+\end{figure*}
+
+\subsection{Evidence and admission rule}
+\label{sec:method:rule}
+
+Each observation is weighted by MonST3R's confidence, normalised per sequence:
+$w=\min(C_t(\mathbf{u})/\bar{c},\,1)$, where $\bar{c}$ is the median confidence of the sequence (raw
+MonST3R confidences are not comparable across sequences). Voxel $v$ keeps a score $s_v$ updated as
+\begin{equation}
+  s_v \leftarrow \operatorname{clip}\!\big(s_v + e_v,\ s_{\min},\ s_{\max}\big),\qquad
+  e_v=\begin{cases}
+    +w & \textsc{visible},\ M_t(\mathbf{u})=0,\\
+    0  & \textsc{visible},\ M_t(\mathbf{u})=1,\\
+    0  & \textsc{occluded},\\
+    -\lambda w & \textsc{seen-through},\\
+    0  & \textsc{unobserved},
+  \end{cases}
+  \label{eq:evidence}
+\end{equation}
+together with counts of static-pixel visible observations $n^{\text{vis}}_v$ and seen-through
+observations $n^{\text{st}}_v$. A voxel that agrees with a pixel MonST3R marks as dynamic gets no
+support, so a person standing still is not admitted just by being measured repeatedly.
+\begin{equation}
+  v\ \text{enters}\ \mathcal{S}_t\ \text{if}\ \
+  s_v\ge\theta,\ \ n^{\text{vis}}_v\ge k_{\min},\ \
+  \frac{n^{\text{st}}_v}{n^{\text{vis}}_v+n^{\text{st}}_v}<\rho;
+  \qquad
+  v\ \text{leaves}\ \mathcal{S}_t\ \text{if}\ s_v<\theta_{\text{low}}.
+  \label{eq:admit}
+\end{equation}
+The two thresholds $\theta_{\text{low}}<\theta$ give hysteresis, so a voxel does not flicker in
+and out on noisy frames. The clamp works as in log-odds occupancy mapping~\cite{hornung2013octomap}:
+without $s_{\max}$, a wall seen for a hundred frames would need a hundred seen-through frames
+before it could be removed. Occupancy mapping also treats a ray that ends \emph{in front} of a
+cell as saying nothing about that cell, and Eq.~\eqref{eq:evidence} keeps exactly that. What is
+specific to our setting is that the depth comes from a single RGB video, not a sensor, so the tolerance
+is relative, there is an ambiguous band, the edge guard is needed, and the dynamic mask is a second,
+independent signal. The ratio test uses it as a backstop: a voxel seen through often relative to how often
+it was seen is not admitted even if its score is high.
+
+\paragraph{Causal operation and recovery delay.}
+The rule is applied after every frame, so a static map $\mathcal{S}_t$ exists at every $t$. For each voxel
+we log the frame it last entered the map. That gives the recovery delay of a revealed surface
+(the frames between the surface first becoming visible and its entering the map). An offline variant
+decides once after the last frame; it is an ablation (Sec.~\ref{sec:ablations}).
+
+\paragraph{Cost.}
+Each frame costs one back-projection ($O(HW)$), a hash insertion, and one vectorised projection of
+all candidates. No raycasting through the grid is needed, because each candidate is tested only at its own
+pixel. The module is pure NumPy/SciPy on the CPU. On a shared Great Lakes CPU node it averages
+161\,ms per frame over the six main sequences (110--208\,ms across all nine, which vary with the
+number of candidate voxels and the node load), excluding disk I/O. For comparison, MonST3R itself
+takes about 10\,s per frame on the GPU.
+
+\subsection{Parameters and tuning protocol}
+\label{sec:method:tuning}
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    & meaning & value \\
+    \midrule
+    $\nu$ & voxel size & 2\,cm \\
+    $\alpha,\ \delta_{\min}$ & depth tolerance $\delta(z)=\max(\delta_{\min},\alpha z)$ & 0.02,\ 3\,cm \\
+    $\beta$ & visible band (fraction of $\delta$) & 0.25 \\
+    $\theta,\ \theta_{\text{low}}$ & admit / remove score & 2,\ 1 \\
+    $k_{\min}$ & min.\ static visible observations & 2 \\
+    $\rho$ & max.\ seen-through ratio & 0.35 \\
+    $\lambda$ & seen-through penalty & 1 \\
+    $[s_{\min},s_{\max}]$ & score clamp & $[-5,10]$ \\
+    inputs & confidence / mask / intrinsics & \texttt{conf} / \texttt{dynmask} / calibrated \\
+    \bottomrule
+  \end{tabular}
+  \caption{Frozen parameters of our rule (\texttt{fusion/configs/ours.json}). They were tuned on
+  \texttt{balloon} and \texttt{moving\_obstructing\_box} only, and used unchanged everywhere else.}
+  \label{tab:params}
+\end{table}
+
+All parameters (Table~\ref{tab:params}) were tuned on the two tuning sequences only,
+\texttt{balloon} and \texttt{moving\_obstructing\_box}, and then frozen. The selection rule was fixed before
+the sweeps:
+both sequences must reach completion ratio $\ge90\%$ and revealed recall $\ge90\%$; among those
+configurations, the lowest mean contamination wins; and among configurations within $0.5$ points of the
+best, the one with the largest worst-case completion wins (remaining ties go to the looser
+tolerance). Tuning ran in stages:
+(i)~inputs: MonST3R's raw vs.\ cleaned confidence, and its mask vs.\ an enlarged mask;
+(ii)~depth tolerances $\alpha$, $\delta_{\min}$ and $\beta$;
+(iii)~the rule: $\theta$, $k_{\min}$, $\rho$ and $\lambda$;
+(iv)~a joint check of (i)--(ii) against $\theta$, and a final rule sweep,
+after which the winner was frozen without further sweeps.
+MonST3R's cleaned confidence lowers contamination, but it removes newly uncovered surfaces for a long
+time: on \texttt{balloon} the recovery delay roughly triples (about 14 to 46 frames) and revealed recall falls
+from 96\% to 85\%. We therefore use the raw confidence. The optimum is flat. Ten configurations lie within
+0.5 points of the best mean contamination, so the frozen values are one representative of a broad
+basin, not a sharp optimum. On the tuning sequences the frozen rule reaches
+2.97\,cm accuracy, 91.1\% completion and 12.7\% contamination on \texttt{balloon}, and 6.98\,cm,
+91.4\% and 23.5\% on \texttt{moving\_obstructing\_box}. Only the other sequences
+(Sec.~\ref{sec:experiments}) count as held-out results.
+
+% ----------------------------------------------------------------------------
+\subsection{Alignment to the laser scan for evaluation}
+\label{sec:alignment}
+% (Can move to the Experimental Setup section; kept here because it fixes K and S used above.)
+
+MonST3R's reconstruction has an arbitrary scale and origin, so it has to be aligned to the scan
+before it can be scored. The usual approach fits a Sim(3) to the camera centres (Umeyama~\cite{umeyama1991})
+and fails on Bonn. The camera paths are short (about 15\,cm on \texttt{balloon}, under 1\,cm on
+\texttt{synchronous}), so the rotation is barely constrained. MonST3R's translation scale is also
+unreliable on such paths: compared with the scale of its own depth, it is off by $-17\%$ on
+\texttt{balloon} and by more than $10\times$ on \texttt{crowd}. The depth scale, by contrast, is stable
+within each sequence. The fit to camera centres placed
+\texttt{balloon}'s depth points a median 42\,cm from the scan. Two further problems: MonST3R also overestimates
+the focal length by 17--28\% on the near-static sequences (\texttt{crowd2}, \texttt{synchronous}), and no
+Sim(3) can undo that.
+
+We therefore (i) use the camera's calibrated intrinsics $K$ instead of MonST3R's estimate, which leaves
+its depth unchanged. We then (ii) fit $S$ by trimmed Umeyama on 3D--3D pairs formed by the same static
+pixel in MonST3R's depth and in the Bonn sensor depth. This needs no camera motion. Finally we (iii)
+refine $S$ by trimmed ICP~\cite{besl1992icp} of static depth points onto the scan. The sensor depth and the scan are used
+\emph{only} for this alignment, never by any method, and all methods share the same $S$ for each
+sequence. We accept an alignment if ICP converges near its start (rotation change $<4^\circ$, scale
+change $<10\%$) and the median distance from static depth points to the scan is below 5\,cm. Six of the nine
+sequences pass. In \texttt{crowd} and \texttt{person\_tracking}, MonST3R's depth scale varies with how much
+of the frame is covered by people, and their medians are 5.2 and 5.9\,cm; we report them as a separate,
+\emph{alignment-limited} group. For \texttt{placing\_obstructing\_box}, MonST3R's depth scale jumps from
+about 5.3 to 13 scan metres per unit within the window, and no single Sim(3) fits it (median 93\,cm).
+We report its numbers but exclude it from the averages. Both groups were fixed before any method was
+scored on them. The alignment's own camera-path error is large by construction, so trajectory
+accuracy (ATE) is reported with the trajectory fit of Sec.~\TODO{Role A section}. A
+per-sequence table is in \texttt{alignment/README.md} \TODO{supplement}.
+
+% ----------------------------------------------------------------------------
+\section{Failure Cases and Limitations}
+\label{sec:limitations}
+
+\paragraph{Inconsistent depth scale across frames.}
+The rule compares a voxel built in one frame with the depth of another, so it assumes the backbone's
+geometry agrees across frames. On \texttt{moving\_obstructing\_box}, MonST3R's per-frame depth scale
+changes with scene distance. It is 6.3--7.2 scan metres per unit while the scene is about 1\,m away, about
+8.6 during frames 18--38, and stable within 1\% beyond 2.4\,m. The effect shows up as a tail rather than a
+uniform error. The median accuracy on \texttt{moving\_obstructing\_box} (2.14\,cm) is as good as on
+\texttt{balloon} (2.03\,cm), but 12.0\% of its map lies more than 10\,cm from the scan, against 1.8\% on
+\texttt{balloon}, and that tail drives its mean accuracy (6.98 vs.\ 2.97\,cm). A milder version appears in
+\texttt{removing\_obstructing\_box} (15\%), and an extreme one in \texttt{placing\_obstructing\_box} (92\%).
+Within a sequence, MonST3R's translation scale also disagrees with its depth scale, by 17\% on
+\texttt{balloon}. Across $50$ frames of camera motion that alone leaves about $5$\,cm of inconsistency,
+which is larger than the visible band.
+
+\paragraph{Seen-through evidence is sparse, and most of the contamination is depth error.}
+A voxel is removed by seen-through evidence only if a later ray passes behind it, which needs the camera or
+the occluder to move enough to look past it. On these short, mostly forward-moving sequences that seldom
+happens. Pooled over the six main sequences, 85.3\% of the contaminated voxels in the final maps never
+had a seen-through observation, but neither did 84.0\% of the correct voxels (within 5\,cm of the scan).
+So the seen-through test cannot reach most of what remains, however $\rho$ and $\lambda$ are tuned. Most of
+what remains is not leftover dynamic content either. Contamination falls from 20.8\% at $\tau=5$\,cm to
+6.8\% at 10\,cm (main-six mean), which suggests that about two-thirds of it is static surface placed
+5--10\,cm off by MonST3R's depth, which no admission rule can correct. Leftovers of people who stay put,
+or move along the viewing direction, are never seen through; they are removed only where the dynamic
+mask covers them, through the zero weight on masked pixels and the ratio test.
+
+\paragraph{What we rely on.}
+The rule needs a usable dynamic mask (\TODO{effect from the no-mask ablation on the MonST3R runs})
+and calibrated intrinsics. The evaluation alignment uses the sensor depth and the scan;
+the reconstruction itself does not. A backbone with metric depth that is consistent across frames would
+remove the need for the per-sequence fit.

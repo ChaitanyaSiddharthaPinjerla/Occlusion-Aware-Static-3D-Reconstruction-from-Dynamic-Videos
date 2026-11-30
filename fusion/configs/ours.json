@@ -1,10 +1,35 @@
 {
   "method": "ours",
   "rule": "ours",
-  "note": "PROVISIONAL: tuned on the fake sensor-depth cache (balloon only). Re-tune on MonST3R balloon + moving_obstructing_box, then freeze.",
-  "fusion": {"voxel_size": 0.02, "alpha": 0.03, "delta_min": 0.04, "vis_band": 0.5, "edge_guard": 1,
-             "conf_min": 0.0, "conf_ref": "median", "w_max": 1.0, "near": 0.1, "max_depth": null, "causal": true},
-  "rule_params": {"theta": 3.0, "theta_low": 1.0, "k_min": 3, "rho": 0.2, "lam": 1.0, "lam_occ": 0.0,
-                  "w_dyn": 0.0, "score_min": -5.0, "score_max": 10.0,
-                  "use_dynmask": true, "use_conf": true, "use_seen_through": true}
+  "note": "FROZEN 2026-11-29. Do not change; every reported number uses this file with --sim3-root alignment/sim3_bonnK. Tuned only on MonST3R balloon + moving_obstructing_box: stage 1/1b (inputs, tolerances), stage 2 (rule, theta 3), freeze check (grid_freeze_check.json, stage-1b grid x theta 2/3 at shipped rule values), final rule sweep (grid_final_rule.json; its rule winner frozen as-is by the stopping rule). Selection rule: both sequences reach completion >= 90 and revealed recall >= 90; rank by mean contamination; within 0.5 pt of the best, take the largest worst-case completion; remaining ties go to the larger tolerance. Tuning result: balloon 2.97 cm acc / 91.08 comp / 12.73 contam / 93.26 rev rec; moving_obstructing_box 6.98 / 91.40 / 23.52 / 93.68. intrinsics=bonn: team decision.",
+  "fusion": {
+    "intrinsics": "bonn",
+    "conf_name": "conf",
+    "mask_name": "dynmask",
+    "voxel_size": 0.02,
+    "alpha": 0.02,
+    "delta_min": 0.03,
+    "vis_band": 0.25,
+    "edge_guard": 1,
+    "conf_min": 0.0,
+    "conf_ref": "median",
+    "w_max": 1.0,
+    "near": 0.1,
+    "max_depth": null,
+    "causal": true
+  },
+  "rule_params": {
+    "theta": 2.0,
+    "theta_low": 1.0,
+    "k_min": 2,
+    "rho": 0.35,
+    "lam": 1.0,
+    "lam_occ": 0.0,
+    "w_dyn": 0.0,
+    "score_min": -5.0,
+    "score_max": 10.0,
+    "use_dynmask": true,
+    "use_conf": true,
+    "use_seen_through": true
+  }
 }

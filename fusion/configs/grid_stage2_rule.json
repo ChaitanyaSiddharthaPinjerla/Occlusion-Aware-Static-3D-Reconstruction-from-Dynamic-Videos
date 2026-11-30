@@ -1,0 +1,10 @@
+{
+  "note": "Stage 2: copy the stage-1 winner into base, then sweep the rule. theta starts at 3: with k_min = 3 and weights <= 1, theta <= 3 gives the same map (Thirulok).",
+  "base": {"intrinsics": "bonn", "conf_name": "conf", "mask_name": "dynmask", "alpha": 0.05, "vis_band": 0.5},
+  "grid": {
+    "theta": [3.0, 4.0, 6.0, 8.0],
+    "k_min": [2, 3, 5],
+    "rho": [0.2, 0.35],
+    "lam": [0.5, 1.0, 2.0]
+  }
+}

@@ -1,0 +1,28 @@
+
+rgbd_bonn_person_tracking: 30 frames, 497,726 sensor points
+
+A. all points:            25%= 1.41  50%= 4.19  75%=14.91  90%=104.49 cm   within 5 cm  54.7%
+B. how far sensor points are from the scan:
+      0-   5 cm:  54.7%   (on the scan)
+      5-  15 cm:  20.4%   (noise / small misalignment)
+     15-  50 cm:   8.0%   (people, balloons, clutter)
+     50- 999 cm:  16.9%   (areas the scan doesn't cover)
+   static-looking points only: median 2.53 cm
+
+C. by depth (static-looking points):
+   0.0-1.5 m: median  2.19 cm  (11,803 pts)
+   1.5-2.5 m: median  1.66 cm  (177,023 pts)
+   2.5-3.5 m: median  3.43 cm  (158,195 pts)
+   3.5-6.0 m: median  5.66 cm  (26,576 pts)
+
+D. per-frame median (static-looking points):
+    3.3  3.0  4.1  3.9  5.7  4.1  5.2  5.3  4.4  4.4  5.3  2.9  3.5  2.3  5.2  2.5  1.4  1.1  1.3  1.0  1.3  4.6  1.8  1.7  2.4  1.6  1.7  1.8  2.0  1.7
+   best 0.98  worst 5.73  spread 1.49 cm
+
+E. ICP correction: translation 2.83 cm, rotation 0.60 deg
+   static-looking median: before 2.53 cm -> after 2.11 cm
+
+VERDICT:
+   Alignment is fine. The remaining error is sensor noise, people/balloons, and
+   parts of the room the scan doesn't cover. Keep --convention bonn_official.
+   correction saved to fixes/rgbd_bonn_person_tracking.json

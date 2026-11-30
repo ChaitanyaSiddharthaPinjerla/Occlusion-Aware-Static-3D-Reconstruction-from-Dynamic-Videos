@@ -1,0 +1,5 @@
+numpy
+scipy
+pillow
+pandas    # fast reading of the big ASCII ground-truth PLY
+# open3d  # optional, only for looking at clouds on your laptop

@@ -26,10 +26,14 @@ import time
 import numpy as np
 from scipy.ndimage import minimum_filter
 
-from .cache import Cache
+from .cache import Cache, cache_dir_for, canon
 from .rules import (OCCLUDED, RULES, SEEN_THROUGH, UNOBSERVED, VISIBLE, Observation, Rule)
 
 FUSION_DEFAULTS = dict(
+    conf_name="conf",    # input files: conf | conf_cleaned   (shared by every method)
+    mask_name="dynmask", #              dynmask | dynmask_enlarged
+    sim3_root=None,      # folder of scan-frame sim3 fits (when the cache's own sim3.json is not scan frame)
+    intrinsics=None,     # None = cache's intrinsics.npy (MonST3R's estimate) | "bonn" (calibration) | .npy path
     voxel_size=0.02,     # metres, scan frame
     conf_min=0.0,        # raw confidence needed to create a candidate voxel
     conf_ref="median",   # weight = clip(conf / conf_ref, 0, w_max); "median" = per-sequence median
@@ -209,7 +213,8 @@ def fuse(cache_dir, rule="ours", params=None, out_dir=None, verbose=True):
     p = {**FUSION_DEFAULTS, **fp}
     R = make_rule(rule, rp)
 
-    cache = Cache(cache_dir, load_rgb=True)
+    cache = Cache(cache_dir, load_rgb=True, conf_name=p["conf_name"], mask_name=p["mask_name"],
+                  sim3_root=p["sim3_root"], intrinsics=p["intrinsics"])
     conf_ref = cache.conf_median() if p["conf_ref"] == "median" else float(p["conf_ref"])
     conf_ref = conf_ref if conf_ref > 0 else 1.0
     store = VoxelStore(p["voxel_size"])
@@ -266,7 +271,8 @@ def fuse(cache_dir, rule="ours", params=None, out_dir=None, verbose=True):
         n_points=store.cnt.astype(np.int32),
         **{k: np.asarray(v) for k, v in R.extra_log().items()},
     )
-    info = dict(sequence=cache.name, rule=R.name, n_frames=len(cache), n_voxels=int(len(store)),
+    info = dict(sequence=canon(cache.name), cache_dir=os.path.abspath(cache_dir),
+                sim3=os.path.abspath(cache.sim3_path), sim3_scale=cache.sim3_scale, K=cache.K[0].tolist(), rule=R.name, n_frames=len(cache), n_voxels=int(len(store)),
                 n_in_map=int(accepted.sum()), s_per_frame=t_total / len(cache), conf_ref=conf_ref,
                 case_fraction={nm: float(c) for nm, c in
                                zip(["unobserved", "visible", "occluded", "seen_through"],
@@ -315,6 +321,7 @@ def main():
     ap.add_argument("--method", help="results/<method>/ name (default: config 'method' or rule)")
     ap.add_argument("--out", help="output folder for a single --cache")
     ap.add_argument("--results-root", default="results")
+    ap.add_argument("--sim3-root", help="folder of scan-frame sim3 fits (overrides the cache's sim3.json)")
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE",
                     help="override params, e.g. --set theta=4 alpha=0.05 use_dynmask=false")
     a = ap.parse_args()
@@ -330,15 +337,17 @@ def main():
         except json.JSONDecodeError:
             pass  # plain string
         (fp if k in FUSION_DEFAULTS else rp)[k] = v
+    if a.sim3_root:
+        fp["sim3_root"] = a.sim3_root
     params = dict(fusion=fp, rule_params=rp)
 
     if a.cache:
-        jobs = [(a.cache, a.out or os.path.join(a.results_root, method,
-                                                 os.path.basename(os.path.normpath(a.cache))))]
+        jobs = [(a.cache, a.out or os.path.join(a.results_root, method, canon(a.cache)))]
     else:
-        seqs = a.seqs or sorted(os.listdir(a.cache_root))
-        seqs = [s if s.startswith("rgbd_") else "rgbd_bonn_" + s for s in seqs]
-        jobs = [(os.path.join(a.cache_root, s), os.path.join(a.results_root, method, s)) for s in seqs]
+        seqs = a.seqs or sorted(d for d in os.listdir(a.cache_root)
+                                if os.path.isdir(os.path.join(a.cache_root, d)))
+        # results/ always use rgbd_bonn_<seq> so they match Role C's gt/<seq>.npz
+        jobs = [(cache_dir_for(a.cache_root, s), os.path.join(a.results_root, method, canon(s))) for s in seqs]
     for cdir, odir in jobs:
         print(f"{method}: {cdir} -> {odir}")
         _, info = fuse(cdir, rule, params, odir)

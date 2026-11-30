@@ -1,0 +1,8 @@
+
+rgbd_bonn_removing_obstructing_box: 963 frames, sampled every 5
+people in view over time (each char = 5 frames, '@' = 77.2% of the image):
+  frame     0 |                    .....::----=====++++*****####%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%|
+  frame   500 |%%%%@@@@@@@@@@%%###***++==--:::.                                                             |
+
+  standard window  (start 30): movement score   113.1
+  BEST window (start 462): movement score  1563.7  (100% of its frames have >1% people; camera travels 0.06 m)

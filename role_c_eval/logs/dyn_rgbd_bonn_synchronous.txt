@@ -1,0 +1,7 @@
+
+rgbd_bonn_synchronous: 332 frames, sampled every 5
+people in view over time (each char = 5 frames, '@' = 56.1% of the image):
+  frame     0 |**###%%@%##***+======-:...::-=======+**###%%@%%###*+=======::..::.:|
+
+  standard window  (start 30): movement score   627.6
+  BEST window (start 146): movement score   850.1  (100% of its frames have >1% people; camera travels 0.02 m)
