@@ -1,0 +1,12 @@
+{
+  "note": "Freeze check on balloon + moving_obstructing_box: starts from the candidate ours.json (so every value not swept is the shipped one, e.g. rho 0.2; stage 1 had run at the code default rho 0.3) and re-sweeps the stage-1b inputs/tolerances together with theta 2 vs 3 (theta 3 was the lowest value in stage 2). Freeze only if the selection rule picks ours.json's values. Rule: both sequences must reach completion >= 90 and revealed recall >= 90; rank by mean contamination; among configs within 0.5 pt of the best, take the largest worst-case completion; remaining ties go to the larger tolerance.",
+  "config": "fusion/configs/ours.json",
+  "base": {},
+  "grid": {
+    "mask_name": ["dynmask", "dynmask_enlarged"],
+    "alpha": [0.015, 0.02, 0.03],
+    "delta_min": [0.02, 0.03, 0.04],
+    "vis_band": [0.25, 0.5, 0.75],
+    "theta": [2.0, 3.0]
+  }
+}

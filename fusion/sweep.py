@@ -4,7 +4,10 @@
         --gt ../data/role_c/gt/rgbd_bonn_balloon.npz --eval-code ../data/role_c \
         --grid fusion/configs/grid_default.json --out ../data/sweeps/balloon.csv
 
-grid JSON: {"base": {...flat params...}, "grid": {"theta": [2, 3, 5], "alpha": [0.02, 0.03]}}
+grid JSON: {"config": "fusion/configs/ours.json", "base": {...flat params...}, "grid": {"theta": [2, 3, 5]}}
+Each run's params = config's fusion + rule_params (if "config" is given), then "base", then the grid
+values. Without "config", anything not in base/grid falls back to the code defaults (rules.py /
+fuse.py), which are NOT the values in ours.json.
 Every combination is fused and scored with Role C's evaluate_points (same code as evaluate.py).
 Sequence-level runs are independent, so --array-index / --array-size split the grid for a SLURM array.
 """
@@ -19,6 +22,8 @@ from multiprocessing import Pool
 import numpy as np
 
 from .fuse import fuse
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 KEYS = ["accuracy_cm", "completion_cm", "completion_ratio", "contamination",
         "revealed_recall", "recovery_delay_frames", "runtime_s_per_frame"]
@@ -54,7 +59,16 @@ def main():
 
     g = json.load(open(a.grid))
     names = list(g["grid"])
-    base = dict(g.get("base", {}))
+    base = {}
+    if g.get("config"):
+        cp = g["config"] if os.path.isabs(g["config"]) else os.path.join(REPO, g["config"])
+        cfg = json.load(open(cp))
+        base.update(cfg.get("fusion", {}))
+        base.update(cfg.get("rule_params", {}))
+        if cfg.get("rule") and a.rule == "ours":
+            a.rule = cfg["rule"]
+        print(f"base config: {cp}")
+    base.update(g.get("base", {}))
     if a.sim3_root:
         base["sim3_root"] = os.path.abspath(a.sim3_root)
     combos = [dict(base, **dict(zip(names, vals)))
