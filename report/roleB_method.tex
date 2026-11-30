@@ -122,9 +122,10 @@ decides once after the last frame; it is an ablation (Sec.~\ref{sec:ablations}).
 \paragraph{Cost.}
 Each frame costs one back-projection ($O(HW)$), a hash insertion, and one vectorised projection of
 all candidates. No raycasting through the grid is needed, because each candidate is tested only at its own
-pixel. The module is pure NumPy/SciPy on the CPU and runs at \TODO{final ms/frame, mean over the nine
-sequences} per frame on one Great Lakes CPU node, excluding disk I/O (MonST3R itself takes about
-10\,s per frame on the GPU).
+pixel. The module is pure NumPy/SciPy on the CPU. On a shared Great Lakes CPU node it averages
+161\,ms per frame over the six main sequences (110--208\,ms across all nine, which vary with the
+number of candidate voxels and the node load), excluding disk I/O. For comparison, MonST3R itself
+takes about 10\,s per frame on the GPU.
 
 \subsection{Parameters and tuning protocol}
 \label{sec:method:tuning}
@@ -212,13 +213,14 @@ per-sequence table is in \texttt{alignment/README.md} \TODO{supplement}.
 The rule compares a voxel built in one frame with the depth of another, so it assumes the backbone's
 geometry agrees across frames. On \texttt{moving\_obstructing\_box}, MonST3R's per-frame depth scale
 changes with scene distance. It is 6.3--7.2 scan metres per unit while the scene is about 1\,m away, about
-8.6 during frames 18--38, and stable within 1\% beyond 2.4\,m. This 31\% spread explains much of the gap
-between its numbers and \texttt{balloon}'s (6.98 vs.\ 2.97\,cm accuracy). A milder version appears in
+8.6 during frames 18--38, and stable within 1\% beyond 2.4\,m. The effect shows up as a tail rather than a
+uniform error. The median accuracy on \texttt{moving\_obstructing\_box} (2.14\,cm) is as good as on
+\texttt{balloon} (2.03\,cm), but 12.0\% of its map lies more than 10\,cm from the scan, against 1.8\% on
+\texttt{balloon}, and that tail drives its mean accuracy (6.98 vs.\ 2.97\,cm). A milder version appears in
 \texttt{removing\_obstructing\_box} (15\%), and an extreme one in \texttt{placing\_obstructing\_box} (92\%).
 Within a sequence, MonST3R's translation scale also disagrees with its depth scale, by 17\% on
 \texttt{balloon}. Across $50$ frames of camera motion that alone leaves about $5$\,cm of inconsistency,
-which is larger than the visible band. \TODO{one sentence on how this shows up in the final per-sequence
-numbers.}
+which is larger than the visible band.
 
 \paragraph{Slow or stationary people.}
 Seen-through evidence needs a ray through the stale voxel, so the person has to move out of that line of
