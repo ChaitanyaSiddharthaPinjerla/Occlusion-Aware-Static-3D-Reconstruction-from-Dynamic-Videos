@@ -1,0 +1,21 @@
+{
+  "_note": "Final baseline runs: each method at its frozen setting (run with --config baselines/configs/baselines_frozen.json --sim3-root alignment/sim3_bonnK). Output results/<method>/<seq>/.",
+  "native_masking": {
+    "method": "native_masking",
+    "runs": {
+      "native_masking": {}
+    }
+  },
+  "temporal_voting": {
+    "method": "temporal_voting",
+    "runs": {
+      "temporal_voting": {}
+    }
+  },
+  "mask_aggregation": {
+    "method": "mask_aggregation",
+    "runs": {
+      "mask_aggregation": {}
+    }
+  }
+}

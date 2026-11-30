@@ -31,6 +31,13 @@ from scipy.spatial import cKDTree  # noqa: E402
 
 TAU = 0.05
 ORDER = ["native_masking", "temporal_voting", "mask_aggregation", "ours"]
+# Sequence groups, fixed by the team before any method was scored (alignment/README.md)
+TUNE = ["rgbd_bonn_balloon", "rgbd_bonn_moving_obstructing_box"]
+MAIN6 = ["rgbd_bonn_balloon", "rgbd_bonn_balloon2", "rgbd_bonn_crowd2", "rgbd_bonn_synchronous",
+         "rgbd_bonn_moving_obstructing_box", "rgbd_bonn_removing_obstructing_box"]
+UNTUNED4 = [q for q in MAIN6 if q not in TUNE]
+ALIGN_LIMITED = ["rgbd_bonn_crowd", "rgbd_bonn_person_tracking"]   # dagger
+CACHE_FAIL = ["rgbd_bonn_placing_obstructing_box"]                  # double dagger
 NAMES = {"native_masking": "Native masking", "temporal_voting": "Temporal voting",
          "mask_aggregation": "Mask aggregation", "ours": "Ours (visibility)",
          "abl_no_seen_through": "No seen-through penalty", "abl_occ_negative": "Occluded = negative",
@@ -88,15 +95,14 @@ def save(fig, out, name):
 
 
 # ----------------------------------------------------------------------------- camera / rendering
-def load_cams(cache_dir):
-    from fusion.cache import load_poses, load_sim3
-    poses = load_poses(os.path.join(cache_dir, "poses.txt"))
-    S, _ = load_sim3(os.path.join(cache_dir, "sim3.json"))
-    K = np.load(os.path.join(cache_dir, "intrinsics.npy"))
-    K = np.broadcast_to(K, (len(poses), 3, 3)) if K.ndim == 2 else K
+def load_cams(cache_dir, sim3_root=None, intrinsics="bonn"):
+    """Camera->scan transforms, intrinsics and image size, exactly as the fusion module sees them
+    (same Sim(3) and intrinsics as every method)."""
+    from fusion.cache import Cache
+    cache = Cache(cache_dir, sim3_root=sim3_root, intrinsics=None if intrinsics == "cache" else intrinsics)
     D = np.load(os.path.join(cache_dir, "depth_0000.npy"), mmap_mode="r")
-    A = S[None] @ poses
-    return A, K, D.shape
+    A = cache.S[None] @ cache.poses
+    return A, np.asarray(cache.K), D.shape
 
 
 def rigid_cam(A, back=0.0, up=0.0):
@@ -166,7 +172,7 @@ def fig_maps(a, seq):
     gt = np.load(os.path.join(a.gt_dir, seq + ".npz"))
     G = gt["points"].astype(np.float64)
     tree = cKDTree(G)
-    A, K, hw = load_cams(cdir(a.cache_root, seq))
+    A, K, hw = load_cams(cdir(a.cache_root, seq), a.sim3_root, a.intrinsics)
     mid = len(A) // 2
     views = [("camera view", rigid_cam(A[mid], back=a.back, up=0.3), 0.55)]
     # top-down: look down the scene's vertical axis (cameras are held roughly upright, image y = down)
@@ -241,7 +247,7 @@ def fig_timestrip(a, seq):
     if not ms or rev.sum() == 0:
         return
     fv = gt["first_visible"][rev]
-    A, K, hw = load_cams(cdir(a.cache_root, seq))
+    A, K, hw = load_cams(cdir(a.cache_root, seq), a.sim3_root, a.intrinsics)
     R = gt["points"][rev].astype(np.float64)
     # camera: the frame that sees most of R
     best, tbest = -1, 0
@@ -352,6 +358,9 @@ def frozen_params(path):
             if k in mc:
                 p[k] = mc[k]
         out[m] = p
+    ours = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fusion", "configs", "ours.json")
+    if os.path.exists(ours):   # star at ours' frozen theta too
+        out["ours"] = dict(json.load(open(ours)).get("rule_params", {}))
     return out
 
 
@@ -367,7 +376,7 @@ def tradeoff_curve(df, m, frozen):
     (or, if no frozen file, at the best-F value)."""
     import pandas as pd
     group, knob, _ = KNOBS[m]
-    d = df[(df.group == group) & df.contamination.notna()].copy()   # drop empty maps
+    d = df[(df.group == group) & df.contamination.notna() & df.seq.isin(MAIN6)].copy()   # main 6; drop empty maps
     if d.empty:
         return None
     pcols = [c for c in d.columns if c.startswith("p_") and c != f"p_{knob}" and d[c].nunique() > 1]
@@ -412,8 +421,8 @@ def fig_tradeoff(a):
             ax.set_xlabel("completion ratio (%)"), ax.set_ylabel(ylab), ax.grid(alpha=0.3)
     axes[0].set_title("lower-right is better"), axes[1].set_title("upper-right is better")
     axes[0].legend(fontsize=7)
-    n_seq = df.seq.nunique()
-    fig.suptitle(f"Trade-off as each method's main knob changes (mean over {n_seq} sequences; "
+    n_seq = df[df.seq.isin(MAIN6)].seq.nunique()
+    fig.suptitle(f"Trade-off as each method's main knob changes (mean over the {n_seq} main sequences; "
                  f"* = frozen setting)", y=1.02)
     save(fig, a.out, "tradeoff")
 
@@ -428,31 +437,75 @@ def _fmt(v):
     return "--" if v is None or (isinstance(v, float) and math.isnan(v)) else f"{v:.2f}"
 
 
+GCOLS = [("accuracy_cm", "Acc.\\,cm$\\downarrow$"), ("completion_ratio", "Comp.\\%$\\uparrow$"),
+         ("contamination", "Cont.\\%$\\downarrow$"), ("contamination_10cm", "Cont.$_{10}$\\%$\\downarrow$"),
+         ("revealed_recall", "Rev.\\%$\\uparrow$"), ("recovery_delay_median_frames", "Delay$\\downarrow$")]
+
+
+def load_group_metrics(results_root, name):
+    out = {}
+    for p in glob.glob(os.path.join(results_root, name, "*", "metrics.json")):
+        out[os.path.basename(os.path.dirname(p))] = json.load(open(p))
+    return out
+
+
+def group_rows(ms):
+    """Rows: main-6 mean, 4-untuned mean, then each dagger / double-dagger sequence on its own."""
+    def mean(seqs):
+        have = [ms[q] for q in seqs if q in ms]
+        if len(have) < len(seqs):
+            return None
+        return {k: float(np.nanmean([m.get(k, np.nan) for m in have])) for k, _ in GCOLS}
+    rows = [("Main 6 (mean)", mean(MAIN6)), ("4 untuned (mean)", mean(UNTUNED4))]
+    rows += [(short(q).replace("_", "\\_") + "$^\\dagger$", mean([q])) for q in ALIGN_LIMITED]
+    rows += [(short(q).replace("_", "\\_") + "$^\\ddagger$", mean([q])) for q in CACHE_FAIL]
+    return rows
+
+
+def write_group_table(a, names, fname, caption, label, first_col="Method"):
+    L = ["\\begin{table*}[t]", "\\centering", "\\small",
+         "\\begin{tabular}{ll" + "c" * len(GCOLS) + "}", "\\toprule",
+         f"Sequences & {first_col} & " + " & ".join(h for _, h in GCOLS) + " \\\\", "\\midrule"]
+    data = {n: group_rows(load_group_metrics(a.results_root, n)) for n in names}
+    csv = ["group,method," + ",".join(c for c, _ in GCOLS)]
+    labels = [lab for lab, _ in next(iter(data.values()))]
+    for i, lab in enumerate(labels):
+        for j, n in enumerate(names):
+            m = data[n][i][1]
+            cells = [_fmt(m[c]) if m else "--" for c, _ in GCOLS]
+            L.append(f"{lab if j == 0 else ''} & {NAMES.get(n, n)} & " + " & ".join(cells) + " \\\\")
+            csv.append(f"{lab},{n}," + ",".join(f"{m[c]:.3f}" if m else "" for c, _ in GCOLS))
+        L.append("\\midrule" if i < len(labels) - 1 else "\\bottomrule")
+    L += ["\\end{tabular}", f"\\caption{{{caption}}}", f"\\label{{{label}}}", "\\end{table*}"]
+    os.makedirs(a.out, exist_ok=True)
+    open(os.path.join(a.out, fname + ".tex"), "w").write("\n".join(L) + "\n")
+    open(os.path.join(a.out, fname + ".csv"), "w").write("\n".join(csv) + "\n")
+    print("wrote", os.path.join(a.out, fname + ".tex"))
+    for line in csv:
+        print("  " + line)
+
+
+GROUP_NOTE = ("Main 6 = balloon, balloon2, crowd2, synchronous, moving\\_obstructing\\_box, "
+              "removing\\_obstructing\\_box; 4 untuned = main 6 without the two tuning sequences. "
+              "$^\\dagger$ alignment-limited, $^\\ddagger$ cache failure (not averaged). "
+              "Cont.$_{10}$: contamination at 10\\,cm. Delay: median recovery delay in frames.")
+
+
 def table_ablation(a):
     names = ["ours", "abl_no_seen_through", "abl_occ_negative", "abl_no_conf", "abl_no_dynmask", "abl_offline"]
-    rows = []
-    for n in names:
-        ms = [json.load(open(p)) for p in glob.glob(os.path.join(a.results_root, n, "*", "metrics.json"))]
-        ms = [m for m in ms if "rgbd_bonn_static" not in m.get("pred", "")]
-        if ms:
-            rows.append((n, {k: np.nanmean([m.get(k, np.nan) for m in ms]) for k, _ in LCOLS}, len(ms)))
-    if not rows:
-        return
-    L = ["\\begin{table}[t]", "\\centering", "\\small", "\\begin{tabular}{l" + "c" * len(LCOLS) + "}",
-         "\\toprule", "Variant & " + " & ".join(h for _, h in LCOLS) + " \\\\", "\\midrule"]
-    for n, m, k in rows:
-        L.append(f"{NAMES.get(n, n)} & " + " & ".join(_fmt(m[c]) for c, _ in LCOLS) + " \\\\")
-        if n == "ours":
-            L.append("\\midrule")
-    L += ["\\bottomrule", "\\end{tabular}",
-          f"\\caption{{Ablations of the visibility rule (mean over {rows[0][2]} sequences). "
-          "Each row changes one component of the full method; all other settings are frozen.}",
-          "\\label{tab:ablations}", "\\end{table}"]
-    os.makedirs(a.out, exist_ok=True)
-    open(os.path.join(a.out, "ablation_table.tex"), "w").write("\n".join(L) + "\n")
-    print("wrote", os.path.join(a.out, "ablation_table.tex"))
-    for n, m, k in rows:
-        print(f"  {n:>22s} " + "  ".join(f"{c[:10]}={m[c]:.2f}" for c, _ in LCOLS))
+    names = [n for n in names if load_group_metrics(a.results_root, n)]
+    if names:
+        write_group_table(a, names, "ablation_table",
+                          "Ablations of the visibility rule. Each row changes one component; everything else "
+                          "is frozen. " + GROUP_NOTE, "tab:ablations", "Variant")
+
+
+def table_baselines(a):
+    names = [n for n in ORDER if load_group_metrics(a.results_root, n)]
+    if names:
+        write_group_table(a, names, "baseline_table",
+                          "Baselines and ours, all in the same fusion module with the same alignment. "
+                          + GROUP_NOTE, "tab:baselines")
 
 
 def table_sweeps(a):
@@ -484,6 +537,8 @@ def main():
     ap.add_argument("--results-root", default="results")
     ap.add_argument("--cache-root")
     ap.add_argument("--gt-dir", default="gt")
+    ap.add_argument("--sim3-root", help="scan-frame sim3 fits, e.g. alignment/sim3_bonnK (same as the runs)")
+    ap.add_argument("--intrinsics", default="bonn", help='"bonn" (as in ours.json) or "cache"')
     ap.add_argument("--seq", nargs="*")
     ap.add_argument("--methods", nargs="*", default=ORDER)
     ap.add_argument("--csv", nargs="*", default=[])
@@ -503,13 +558,14 @@ def main():
         for s in seqs:
             fig_timestrip(a, s)
     if a.what in ("delay", "all"):
-        fig_delay(a, seqs)
+        fig_delay(a, [q for q in seqs if q in MAIN6])   # pooled over the main 6
         if a.what == "all" or len(seqs) > 1:
             for s in seqs:
                 fig_delay(a, [s])
     if a.what in ("tradeoff", "all"):
         fig_tradeoff(a)
     if a.what in ("tables", "all"):
+        table_baselines(a)
         table_ablation(a)
         table_sweeps(a)
 

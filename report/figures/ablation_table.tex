@@ -1,0 +1,46 @@
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{llcccccc}
+\toprule
+Sequences & Variant & Acc.\,cm$\downarrow$ & Comp.\%$\uparrow$ & Cont.\%$\downarrow$ & Cont.$_{10}$\%$\downarrow$ & Rev.\%$\uparrow$ & Delay$\downarrow$ \\
+\midrule
+Main 6 (mean) & Ours (visibility) & 4.37 & 88.72 & 20.78 & 6.82 & 89.25 & 9.00 \\
+ & No seen-through penalty & 8.37 & 91.30 & 27.27 & 11.94 & 92.24 & 8.50 \\
+ & Occluded = negative & 3.46 & 73.72 & 14.45 & 3.87 & 73.25 & 30.00 \\
+ & No confidence weighting & 5.56 & 91.52 & 27.27 & 11.20 & 91.86 & 6.33 \\
+ & No dynamic mask & 4.46 & 88.75 & 21.21 & 7.20 & 89.21 & 9.00 \\
+ & Offline (all frames) & 4.37 & 88.72 & 20.78 & 6.82 & 89.25 & 71.67 \\
+\midrule
+4 untuned (mean) & Ours (visibility) & 4.06 & 87.45 & 22.11 & 6.77 & 87.14 & 8.25 \\
+ & No seen-through penalty & 8.03 & 90.53 & 28.12 & 11.93 & 90.68 & 7.50 \\
+ & Occluded = negative & 3.09 & 71.43 & 15.66 & 4.05 & 71.08 & 37.75 \\
+ & No confidence weighting & 4.94 & 90.54 & 27.14 & 9.66 & 90.25 & 5.50 \\
+ & No dynamic mask & 4.11 & 87.57 & 22.53 & 7.17 & 87.15 & 8.25 \\
+ & Offline (all frames) & 4.06 & 87.45 & 22.11 & 6.77 & 87.14 & 73.25 \\
+\midrule
+crowd$^\dagger$ & Ours (visibility) & 5.64 & 78.37 & 34.51 & 19.29 & 73.53 & 6.00 \\
+ & No seen-through penalty & 14.81 & 88.64 & 44.06 & 27.65 & 86.07 & 3.00 \\
+ & Occluded = negative & 9.50 & 21.98 & 66.30 & 43.74 & 34.27 & 39.00 \\
+ & No confidence weighting & 6.85 & 79.71 & 40.71 & 22.94 & 76.35 & 5.00 \\
+ & No dynamic mask & 5.68 & 78.30 & 34.47 & 19.40 & 73.49 & 6.00 \\
+ & Offline (all frames) & 5.64 & 78.37 & 34.51 & 19.29 & 73.53 & 75.00 \\
+\midrule
+person\_tracking$^\dagger$ & Ours (visibility) & 106.21 & 51.36 & 68.30 & 62.29 & 34.57 & 42.00 \\
+ & No seen-through penalty & 80.77 & 58.72 & 68.89 & 57.42 & 60.98 & 21.00 \\
+ & Occluded = negative & 82.48 & 49.32 & 56.68 & 50.76 & 22.12 & 52.00 \\
+ & No confidence weighting & 158.54 & 55.82 & 74.97 & 69.64 & 37.28 & 39.00 \\
+ & No dynamic mask & 105.54 & 51.64 & 68.25 & 62.21 & 34.57 & 42.00 \\
+ & Offline (all frames) & 106.21 & 51.36 & 68.30 & 62.29 & 34.57 & 99.00 \\
+\midrule
+placing\_obstructing\_box$^\ddagger$ & Ours (visibility) & 6.71 & 50.25 & 21.39 & 7.27 & 11.65 & 0.00 \\
+ & No seen-through penalty & 10.98 & 51.53 & 26.30 & 12.02 & 11.65 & 0.00 \\
+ & Occluded = negative & 8.44 & 19.34 & 19.34 & 7.95 & 7.09 & 0.00 \\
+ & No confidence weighting & 10.67 & 54.03 & 32.28 & 16.66 & 27.90 & 0.00 \\
+ & No dynamic mask & 7.86 & 50.34 & 22.93 & 9.02 & 11.89 & 0.00 \\
+ & Offline (all frames) & 6.71 & 50.25 & 21.39 & 7.27 & 11.65 & 78.00 \\
+\bottomrule
+\end{tabular}
+\caption{Ablations of the visibility rule. Each row changes one component; everything else is frozen. Main 6 = balloon, balloon2, crowd2, synchronous, moving\_obstructing\_box, removing\_obstructing\_box; 4 untuned = main 6 without the two tuning sequences. $^\dagger$ alignment-limited, $^\ddagger$ cache failure (not averaged). Cont.$_{10}$: contamination at 10\,cm. Delay: median recovery delay in frames.}
+\label{tab:ablations}
+\end{table*}

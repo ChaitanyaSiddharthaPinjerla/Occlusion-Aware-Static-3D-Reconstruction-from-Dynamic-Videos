@@ -1,8 +1,8 @@
 """Run the three Role D baselines through the shared fusion module.
 
     # all three baselines, frozen config, every sequence in a cache root -> results/<method>/<seq>/
-    python -m baselines.run --cache-root cache/bonn --results-root results \
-        --eval-code role_c --gt-dir role_c/gt
+    python -m baselines.run --config baselines/configs/baselines_frozen.json --cache-root cache/bonn_agreed \
+        --sim3-root alignment/sim3_bonnK --results-root results --eval-code role_c_eval --gt-dir gt
 
     # one method, parameter overrides, custom output name (sweeps / ablations use this)
     python -m baselines.run --methods temporal_voting --set k=8 --name temporal_voting_k8 ...
@@ -27,7 +27,7 @@ import time
 
 import numpy as np
 
-from fusion.cache import Cache
+from fusion.cache import Cache, cache_dir_for, canon
 from fusion.fuse import FUSION_DEFAULTS, fuse, pack_keys, unpack_keys, write_outputs
 
 from . import rules  # noqa: F401  (registers the baseline rules)
@@ -96,10 +96,10 @@ def run_one(cache_dir, method, mcfg, out_dir, derived_root=None, verbose=False):
         fp["dyn_candidates"] = True   # dynamic pixels must reach the voxels to be aggregated
         w, r = int(mcfg.get("mask_w", 2)), int(mcfg.get("mask_r", 5))
         if w > 0 or r > 0:
-            ctx = aggregated_masks(cache_dir, w, r)
+            ctx = aggregated_masks(cache_dir, w, r, mask_name=fp.get("mask_name", "dynmask"))
     conf_rel = float(mcfg.get("conf_rel", 0.0))
     if conf_rel > 0:
-        fp["conf_min"] = conf_rel * Cache(cache_dir).conf_median()
+        fp["conf_min"] = conf_rel * Cache(cache_dir, conf_name=fp.get("conf_name", "conf")).conf_median()
 
     t0 = time.perf_counter()
     with ctx as extra_spf:
@@ -118,20 +118,6 @@ def run_one(cache_dir, method, mcfg, out_dir, derived_root=None, verbose=False):
                 cache=os.path.abspath(cache_dir), wall_s=time.perf_counter() - t0)
     write_outputs(out_dir, out, None, info)
     return out, info
-
-
-def canon(seq):
-    """Sequence name used for results/, GT and CSVs: rgbd_bonn_<seq>."""
-    seq = os.path.basename(os.path.normpath(seq))
-    return seq if seq.startswith("rgbd_") else "rgbd_bonn_" + seq
-
-
-def cache_dir_for(cache_root, seq):
-    """Cache folder of a sequence; accepts both `balloon/` (Role A) and `rgbd_bonn_balloon/` (fake cache)."""
-    for d in (seq, canon(seq), canon(seq).replace("rgbd_bonn_", "", 1)):
-        if os.path.isdir(os.path.join(cache_root, d)):
-            return os.path.join(cache_root, d)
-    raise FileNotFoundError(f"no cache folder for {seq} in {cache_root}")
 
 
 def evaluate(out_dir, seq, eval_code, gt_dir):
@@ -154,6 +140,7 @@ def main():
     ap.add_argument("--methods", nargs="*", default=METHODS)
     ap.add_argument("--config", default=os.path.join(HERE, "configs", "baselines.json"))
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE")
+    ap.add_argument("--sim3-root", help="folder of scan-frame sim3 fits, e.g. alignment/sim3_bonnK (all methods)")
     ap.add_argument("--name", help="results/<name>/ (default: the method name)")
     ap.add_argument("--results-root", default="results")
     ap.add_argument("--eval-code", help="Role C toolkit folder (evaluate.py); scores each run")
@@ -164,10 +151,13 @@ def main():
     if a.cache:
         caches = [a.cache]
     else:
-        seqs = a.seqs or sorted(d for d in os.listdir(a.cache_root) if not d.startswith("."))
+        seqs = a.seqs or sorted(d for d in os.listdir(a.cache_root)
+                                if not d.startswith(".") and os.path.isdir(os.path.join(a.cache_root, d)))
         caches = [cache_dir_for(a.cache_root, s) for s in seqs]
     for method in a.methods:
         mcfg = apply_overrides(cfg["methods"][method], a.set)
+        if a.sim3_root:
+            mcfg["fusion"]["sim3_root"] = os.path.abspath(a.sim3_root)
         name = a.name or method
         for c in caches:
             seq = canon(c)
@@ -178,7 +168,7 @@ def main():
                 m = evaluate(od, seq, a.eval_code, a.gt_dir)
                 if m:
                     msg += (f"  acc={m['accuracy_cm']:.2f} CR={m['completion_ratio']:.1f}"
-                            f" contam={m['contamination']:.1f} rev={m['revealed_recall']:.1f}"
+                            f" contam={m['contamination']:.1f} c10={m.get('contamination_10cm', float('nan')):.1f} rev={m['revealed_recall']:.1f}"
                             f" delay={m.get('recovery_delay_frames', float('nan')):.1f}")
             print(msg, flush=True)
 

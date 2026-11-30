@@ -26,10 +26,13 @@ from multiprocessing import Pool
 
 from fusion.fuse import FUSION_DEFAULTS, fuse, write_outputs
 
-from .run import HERE, METHODS, REPO, apply_overrides, cache_dir_for, canon, evaluate, load_config, run_one
+from fusion.cache import cache_dir_for, canon
+
+from .run import HERE, METHODS, REPO, apply_overrides, evaluate, load_config, run_one
 
 METRIC_KEYS = ["accuracy_cm", "completion_cm", "completion_ratio", "contamination", "revealed_recall",
-               "recovery_delay_frames", "recovery_delay_median_frames", "runtime_s_per_frame", "n_pred"]
+               "recovery_delay_frames", "recovery_delay_median_frames", "runtime_s_per_frame", "n_pred",
+               "contamination_10cm", "completion_ratio_10cm", "contamination_20cm", "completion_ratio_20cm"]
 
 
 def fmt_val(v):
@@ -53,9 +56,11 @@ def expand(spec, only=None):
     return runs
 
 
-def run_ours(cache_dir, ov, out_dir, ours_config):
+def run_ours(cache_dir, ov, out_dir, ours_config, sim3_root=None):
     cfg = json.load(open(ours_config))
     fp, rp = dict(cfg.get("fusion", {})), dict(cfg.get("rule_params", {}))
+    if sim3_root:
+        fp["sim3_root"] = sim3_root
     for k, v in ov.items():
         (fp if k in FUSION_DEFAULTS else rp)[k] = v
     out, info = fuse(cache_dir, cfg.get("rule", "ours"), dict(fusion=fp, rule_params=rp), out_dir, verbose=False)
@@ -71,10 +76,12 @@ def task(args):
             if run["method"] in METHODS:
                 cfg = load_config(a["config"])
                 sets = [f"{k}={json.dumps(v)}" for k, v in run["ov"].items()]
-                run_one(cache_dir, run["method"], apply_overrides(cfg["methods"][run["method"]], sets),
-                        od)
+                mcfg = apply_overrides(cfg["methods"][run["method"]], sets)
+                if a["sim3_root"]:
+                    mcfg["fusion"]["sim3_root"] = a["sim3_root"]
+                run_one(cache_dir, run["method"], mcfg, od)
             else:
-                run_ours(cache_dir, run["ov"], od, a["ours_config"])
+                run_ours(cache_dir, run["ov"], od, a["ours_config"], a["sim3_root"])
             cfg_info = json.load(open(os.path.join(od, "config.json")))
             if cfg_info.get("n_in_map", 1) == 0:   # empty map (e.g. conf threshold above every pixel)
                 m = dict(n_pred=0, completion_ratio=0.0, revealed_recall=0.0)
@@ -114,6 +121,7 @@ def main():
     ap.add_argument("--csv", required=True)
     ap.add_argument("--config", default=os.path.join(HERE, "configs", "baselines.json"))
     ap.add_argument("--ours-config", default=os.path.join(REPO, "fusion", "configs", "ours.json"))
+    ap.add_argument("--sim3-root", help="folder of scan-frame sim3 fits, e.g. alignment/sim3_bonnK (all methods)")
     ap.add_argument("--eval-code")
     ap.add_argument("--gt-dir")
     ap.add_argument("--workers", type=int, default=4)
@@ -126,13 +134,15 @@ def main():
 
     if a.eval_code:
         sys.path.insert(0, os.path.abspath(a.eval_code))
-    seqs = a.seqs or sorted(d for d in os.listdir(a.cache_root) if not d.startswith("."))
+    seqs = a.seqs or sorted(d for d in os.listdir(a.cache_root)
+                            if not d.startswith(".") and os.path.isdir(os.path.join(a.cache_root, d)))
     runs = expand(json.load(open(a.spec)), a.only)
     tasks = [(r, cache_dir_for(a.cache_root, s)) for r in runs for s in seqs]
     tasks = tasks[a.array_index::a.array_size]
     shared = dict(out_root=a.out_root, config=a.config, ours_config=a.ours_config,
                   eval_code=a.eval_code and os.path.abspath(a.eval_code), gt_dir=a.gt_dir,
-                  skip_existing=a.skip_existing, light=a.light)
+                  skip_existing=a.skip_existing, light=a.light,
+                  sim3_root=a.sim3_root and os.path.abspath(a.sim3_root))
     print(f"{len(runs)} runs x {len(seqs)} seqs -> {len(tasks)} tasks in this shard", flush=True)
     with Pool(a.workers) as pool:
         rows = [r for r in pool.imap_unordered(task, [(r, c, shared) for r, c in tasks]) if r]

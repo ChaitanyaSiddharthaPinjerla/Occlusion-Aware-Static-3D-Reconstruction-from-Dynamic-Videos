@@ -1,0 +1,62 @@
+{
+  "note": "FROZEN baseline settings, selected by baselines.tune on rgbd_bonn_balloon, rgbd_bonn_moving_obstructing_box. Rule: completion >= 90 and revealed recall >= 90 on both tuning sequences; rank by mean contamination; within 0.5 pt of the best take the largest worst-case completion; if no setting clears the floors, take the largest worst-case completion (same rule as ours.json). Sweep CSVs: /scratch/eecs542f26s001_class_root/eecs542f26s001_class/thirulok/proj/sweeps_real/tune_0.csv, /scratch/eecs542f26s001_class_root/eecs542f26s001_class/thirulok/proj/sweeps_real/tune_1.csv",
+  "fusion_from": "fusion/configs/ours.json",
+  "methods": {
+    "native_masking": {
+      "rule": "native_masking",
+      "conf_rel": 0.5,
+      "rule_params": {
+        "min_hits": 2
+      },
+      "selected_by": {
+        "feasible": true,
+        "contam": 37.8,
+        "CR": 94.47,
+        "CR_min": 94.4,
+        "rev": 97.07,
+        "rev_min": 96.64,
+        "n_settings": 21,
+        "n_feasible": 9
+      }
+    },
+    "temporal_voting": {
+      "rule": "temporal_voting",
+      "conf_rel": 0.0,
+      "rule_params": {
+        "k": 5,
+        "min_ratio": 0.0
+      },
+      "selected_by": {
+        "feasible": true,
+        "contam": 26.66,
+        "CR": 91.77,
+        "CR_min": 90.73,
+        "rev": 94.76,
+        "rev_min": 93.59,
+        "n_settings": 27,
+        "n_feasible": 4
+      }
+    },
+    "mask_aggregation": {
+      "rule": "mask_aggregation",
+      "conf_rel": 0.0,
+      "mask_w": 2,
+      "mask_r": 8,
+      "rule_params": {
+        "dyn_frac": 0.5,
+        "dilate": 0,
+        "min_static": 1
+      },
+      "selected_by": {
+        "feasible": true,
+        "contam": 44.89,
+        "CR": 95.17,
+        "CR_min": 95.13,
+        "rev": 96.51,
+        "rev_min": 95.76,
+        "n_settings": 72,
+        "n_feasible": 21
+      }
+    }
+  }
+}

@@ -21,8 +21,8 @@ import fusion.fuse as _fuse
 from fusion.cache import Cache
 
 
-def _load_mask(cache_dir, t, shape):
-    p = os.path.join(cache_dir, f"dynmask_{t:04d}.png")
+def _load_mask(cache_dir, t, shape, mask_name="dynmask"):
+    p = os.path.join(cache_dir, f"{mask_name}_{t:04d}.png")
     if not os.path.exists(p):
         return np.zeros(shape, bool)
     M = np.asarray(Image.open(p))
@@ -33,12 +33,12 @@ def _load_mask(cache_dir, t, shape):
     return M
 
 
-def compute_aggregated(cache_dir, w, r):
+def compute_aggregated(cache_dir, w, r, mask_name="dynmask"):
     """(n,H,W) bool aggregated masks, and seconds per frame spent (mask I/O included)."""
     t0 = time.perf_counter()
-    n = len(Cache(cache_dir))
+    n = sum(1 for l in open(os.path.join(cache_dir, "frame_ids.txt")) if l.strip() and not l.startswith("#"))
     shape = np.load(os.path.join(cache_dir, "depth_0000.npy"), mmap_mode="r").shape
-    masks = np.stack([_load_mask(cache_dir, t, shape) for t in range(n)])
+    masks = np.stack([_load_mask(cache_dir, t, shape, mask_name) for t in range(n)])
     st = np.ones((2 * r + 1, 2 * r + 1), bool) if r > 0 else None
     out = np.empty_like(masks)
     for t in range(n):
@@ -48,8 +48,8 @@ def compute_aggregated(cache_dir, w, r):
 
 
 @contextlib.contextmanager
-def aggregated_masks(cache_dir, w=2, r=5):
-    masks, spf = compute_aggregated(cache_dir, w, r)
+def aggregated_masks(cache_dir, w=2, r=5, mask_name="dynmask"):
+    masks, spf = compute_aggregated(cache_dir, w, r, mask_name)
     target = os.path.abspath(cache_dir)
 
     class AggCache(Cache):

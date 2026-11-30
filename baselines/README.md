@@ -32,32 +32,40 @@ unnormalised. Ours normalises its confidence the same way. The fake cache's conf
 `mask_aggregation` is offline, so its `accept_frame` is the last frame of the window for every
 accepted voxel. Its recovery delay is therefore "end of window − first visible" by construction.
 
-## Run
+## Run (what produced the reported numbers)
+
+Every run uses Prem's frozen `fusion/configs/ours.json` (inputs, Bonn intrinsics, tolerances) and the shared
+evaluation alignment `alignment/sim3_bonnK`. `slurm_d/sweep.sbatch` passes `--sim3-root` and Role C's evaluator.
 
 ```bash
 source /scratch/eecs542f26s001_class_root/eecs542f26s001_class/thirulok/proj/activate.sh   # sets $P, PYTHONPATH
 cd $P/repo
+B=/scratch/eecs542f26s001_class_root/eecs542f26s001_class/cspinje/EECS542_Project/cache/bonn_agreed
+F=baselines/configs/baselines_frozen.json
 
-# 1. tune (tuning sequences only, same as ours), CPU job array, light = keep only metrics.json
-sbatch --array=0-7 slurm_d/sweep.sbatch baselines/configs/sweeps.json $P/cache/bonn $P/results_sweep $P/sweeps/real \
-       --seqs balloon moving_obstructing_box --light
-python -m baselines.tune --csv "$P/sweeps/real_*.csv" --tune-seqs balloon moving_obstructing_box \
-       --base-config baselines/configs/baselines.json --out baselines/configs/baselines_frozen.json
+# 1. tune on the tuning sequences only, same selection rule as ours (baselines/tune.py)
+sbatch --array=0-1 slurm_d/sweep.sbatch baselines/configs/sweeps.json $B $P/results_sweep_real $P/sweeps_real/tune \
+       --only native_masking temporal_voting mask_aggregation --seqs balloon moving_obstructing_box --light
+python -m baselines.tune --csv "$P/sweeps_real/tune_*.csv" --tune-seqs balloon moving_obstructing_box \
+       --base-config baselines/configs/baselines.json --out $F
 
-# 2. final baseline runs, all 9 sequences -> results/<method>/<seq>/  (Role C scores these)
-python -m baselines.run --config baselines/configs/baselines_frozen.json --cache-root $P/cache/bonn \
-       --results-root $P/results --eval-code $P/role_c --gt-dir $P/gt
+# 2. frozen baselines on all 9 sequences -> $P/results/<method>/<seq>/ (+ metrics.json)
+sbatch --array=0-1 slurm_d/sweep.sbatch baselines/configs/final.json $B $P/results $P/sweeps_real/final --config $F
 
-# 3. ablations of ours, all 9 sequences -> results/abl_*/<seq>/
-sbatch --array=0-5 slurm_d/sweep.sbatch ablations/ablations.json $P/cache/bonn $P/results $P/sweeps/abl
+# 3. ablations of ours on all 9 -> $P/results/abl_*/<seq>/
+sbatch --array=0-1 slurm_d/sweep.sbatch ablations/ablations.json $B $P/results $P/sweeps_real/abl
 
-# 4. trade-off sweeps on all 9 sequences (theta for ours, k for voting, ...)
-sbatch --array=0-15 slurm_d/sweep.sbatch baselines/configs/sweeps.json $P/cache/bonn $P/results_sweep $P/sweeps/all --light
+# 4. trade-off curves (one knob per method, rest frozen) on all 9
+sbatch --array=0-1 slurm_d/sweep.sbatch baselines/configs/tradeoff.json $B $P/results_sweep_real $P/sweeps_real/trade \
+       --config $F --light
 
-# 5. figures + tables
-python -m figures.make_figures all --results-root $P/results --cache-root $P/cache/bonn --gt-dir $P/gt \
-       --csv "$P/sweeps/all_*.csv" --frozen baselines/configs/baselines_frozen.json --out $P/figures
+# 5. figures + tables (sequence groups as fixed by the team: main 6, 4 untuned, crowd/person_tracking, placing)
+python -m figures.make_figures all --results-root $P/results --cache-root $B --gt-dir $P/gt \
+       --sim3-root alignment/sim3_bonnK --csv "$P/sweeps_real/trade_*.csv" --frozen $F --out $P/figs_real
 ```
+
+Copies of the sweep / final / ablation CSVs and the grouped tables are in `baselines/results_csv/`; the
+report figures and tables are in `report/figures/`.
 
 ## Ablations (`ablations/ablations.json`, all are `--set` overrides of `fusion/configs/ours.json`)
 

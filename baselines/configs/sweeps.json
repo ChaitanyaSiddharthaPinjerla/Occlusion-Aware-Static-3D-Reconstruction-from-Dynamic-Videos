@@ -1,11 +1,96 @@
 {
-  "_note": "Grids for (1) fair per-baseline tuning on the tuning sequences (balloon + moving_obstructing_box, same as ours) and (2) the contamination vs completion-ratio trade-off curves. See baselines/tune.py and figures/make_figures.py tradeoff.",
-  "native_masking":   {"method": "native_masking",
-                       "grid": {"conf_rel": [0.0, 0.5, 1.0, 1.5, 2.0], "min_hits": [1, 2, 3]}},
-  "temporal_voting":  {"method": "temporal_voting",
-                       "grid": {"k": [1, 2, 3, 5, 8, 12, 20, 30, 45], "min_ratio": [0.0, 0.25, 0.5]}},
-  "mask_aggregation": {"method": "mask_aggregation",
-                       "grid": {"mask_w": [0, 2, 5], "mask_r": [0, 4, 8], "dyn_frac": [0.0, 0.1, 0.25, 0.5], "dilate": [0, 1]}},
-  "ours_theta":       {"method": "ours", "grid": {"theta": [1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0]}},
-  "ours_alpha":       {"method": "ours", "grid": {"alpha": [0.01, 0.02, 0.03, 0.05, 0.08]}}
+  "_note": "Grids for (1) per-baseline tuning on the tuning sequences (balloon + moving_obstructing_box, same as ours, same selection rule: baselines/tune.py) and (2) the contamination vs completion trade-off curves on all sequences. conf_rel is a multiple of the per-sequence median MonST3R confidence (real conf: median ~2.5, max ~3.3).",
+  "native_masking": {
+    "method": "native_masking",
+    "grid": {
+      "conf_rel": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        0.9,
+        1.0,
+        1.1
+      ],
+      "min_hits": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "temporal_voting": {
+    "method": "temporal_voting",
+    "grid": {
+      "k": [
+        1,
+        2,
+        3,
+        5,
+        8,
+        12,
+        20,
+        30,
+        45
+      ],
+      "min_ratio": [
+        0.0,
+        0.25,
+        0.5
+      ]
+    }
+  },
+  "mask_aggregation": {
+    "method": "mask_aggregation",
+    "grid": {
+      "mask_w": [
+        0,
+        2,
+        5
+      ],
+      "mask_r": [
+        0,
+        4,
+        8
+      ],
+      "dyn_frac": [
+        0.0,
+        0.1,
+        0.25,
+        0.5
+      ],
+      "dilate": [
+        0,
+        1
+      ]
+    }
+  },
+  "ours_theta": {
+    "method": "ours",
+    "grid": {
+      "theta": [
+        1.5,
+        2.0,
+        2.5,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        8.0,
+        10.0
+      ]
+    }
+  },
+  "ours_alpha": {
+    "method": "ours",
+    "grid": {
+      "alpha": [
+        0.01,
+        0.02,
+        0.03,
+        0.05,
+        0.08
+      ]
+    }
+  }
 }

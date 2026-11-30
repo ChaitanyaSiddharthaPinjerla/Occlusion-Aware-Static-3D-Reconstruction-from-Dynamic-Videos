@@ -1,7 +1,7 @@
 % ============================================================================
 % Role D sections: Related Work, Baselines, Ablations.
-% Numbers marked \TODO are filled in after the MonST3R runs (the fake-cache
-% numbers are only for development and must not be reported).
+% Numbers are from the final MonST3R runs (bonn_agreed cache, frozen ours.json,
+% alignment/sim3_bonnK), main-6 means; source: figs_real/{baseline,ablation}_table.csv.
 % Needs: \usepackage{booktabs,graphicx}  and  \newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
 % Bib entries: report/roleD_refs.bib
 % ============================================================================
@@ -85,12 +85,17 @@ We sweep $w\in\{0,2,5\}$, $\rho_\text{px}\in\{0,4,8\}$, $f\in\{0,0.1,0.25,0.5\}$
 
 \paragraph{Fair tuning.}
 \label{sec:baselines:fair}
-Every baseline gets the same tuning budget as our method, on the same two tuning sequences
-(\texttt{balloon}, \texttt{moving\_obstructing\_box}). For each method we pick the setting that
-maximises the mean F-score of completion ratio and precision ($100-$contamination) over those two
-sequences. We freeze it and run it unchanged on all nine sequences. The selected settings are
-\TODO{temporal voting $k=\cdot$, $r=\cdot$; native masking $c_\text{rel}=\cdot$; mask aggregation
-$w=\cdot,\rho_\text{px}=\cdot,f=\cdot$} (full sweeps in the supplement, \texttt{sweep\_tables.tex}).
+Every baseline is tuned like our method: on the same two tuning sequences (\texttt{balloon},
+\texttt{moving\_obstructing\_box}), with the same selection rule, fixed before any run. A setting
+qualifies if it reaches completion ratio $\ge 90\%$ and revealed recall $\ge 90\%$ on both
+sequences. Among qualifying settings we take the lowest mean contamination, and within $0.5$ points
+of it the largest worst-case completion. If no setting qualifies, we take the one with the largest
+worst-case completion. The chosen setting is frozen and run unchanged on all nine sequences, with the
+same evaluation alignment as our method. The selected settings are: native masking
+$c_\text{rel}=0.5$ with at least $2$ hits (9 of 21 settings qualify); temporal voting $k=5$, $r=0$
+(4 of 27 qualify: every $k\ge 8$ drops completion or revealed recall below $90\%$); mask aggregation
+$w=2$, $\rho_\text{px}=8$, $f=0.5$ without a voxel margin (21 of 72 qualify). Full sweeps are in the
+supplement (\texttt{sweep\_tables.tex}).
 
 % ----------------------------------------------------------------------------
 \section{Ablations}
@@ -110,17 +115,57 @@ Each ablation changes one component of our rule. Everything else stays at the fr
         and count as visible evidence.
   \item \textbf{Offline vs.\ causal}: the decision is made after all frames instead of frame by
         frame.
-  \item \textbf{Sweeps of $\theta$ and $\alpha$}: the admission threshold and the relative depth
-        tolerance (Fig.~\ref{fig:tradeoff}).
+  \item \textbf{Sweep of $\theta$}: the admission threshold (Fig.~\ref{fig:tradeoff}).
 \end{itemize}
 
 \input{figures/ablation_table.tex}
 
-\TODO{Discussion once the MonST3R numbers are in. Points to check: (1) occluded-as-negative should
-lower revealed recall and raise recovery delay; on the development (sensor-depth) cache, revealed recall on
-balloon fell from 99\% to 76\%. (2) No seen-through should raise contamination, mostly under
-imperfect masks. (3) No dynamic mask: how much of the cleaning comes from geometry alone. (4) Offline:
-same final map by construction, but no recovery-delay advantage.}
+All numbers below are means over the six main sequences. Our method reaches $4.37$\,cm accuracy,
+$88.7\%$ completion, $20.8\%$ contamination and $89.3\%$ revealed recall, with a median recovery delay
+of $9$ frames.
+
+\paragraph{Occlusion must stay neutral.} Counting occluded observations against a voxel
+($\lambda_\text{occ}=1$) gives the cleanest map ($14.4\%$ contamination, $3.46$\,cm accuracy), but it
+loses exactly the surfaces we care about: revealed recall drops from $89.3\%$ to $73.3\%$, completion
+from $88.7\%$ to $73.7\%$, and the median recovery delay more than triples ($9\to30$ frames). Surfaces
+that spend much of the video behind a moving person never collect enough net evidence. This is the
+failure mode the reviewer asked about, and it is why temporal voting cannot reach low contamination
+under the completion floor: all of its $k\ge8$ settings are excluded for that reason.
+
+\paragraph{Seen-through evidence does most of the cleaning.} Without the seen-through penalty,
+contamination rises from $20.8\%$ to $27.3\%$ and accuracy degrades from $4.37$ to $8.37$\,cm, while
+completion and revealed recall rise by $2$--$3$ points. Seen-through observations are rare on these short,
+forward-moving clips (most voxels never receive one), but the ones that do occur fall on leftover
+dynamic points.
+
+\paragraph{The dynamic mask adds little; confidence weighting matters.} Ignoring MonST3R's dynamic
+mask changes contamination by only $0.4$ points ($21.2\%$) and leaves completion and recall unchanged, so
+on these sequences the geometric evidence, not the mask, removes the moving content. Dropping
+confidence weighting raises contamination to $27.3\%$: low-confidence depth is then admitted as
+easily as reliable depth.
+
+\paragraph{Causal decisions cost nothing.} Deciding after the last frame produces the same final map,
+by construction, but every admission then waits until the end of the clip (median delay $72$ frames
+instead of $9$). Mask aggregation, which is offline by design, pays the same price ($71$ frames).
+
+\paragraph{Baselines.} Under the shared selection rule, temporal voting is the strongest baseline
+($25.5\%$ contamination, $8.89$\,cm accuracy). Native masking and mask aggregation keep $38$--$41\%$
+contamination: both rely on the per-pixel mask, and anything the mask misses enters the map, even
+when the mask is aggregated over time. At 10\,cm, where most of the remaining depth error is excused, our
+contamination is $6.8\%$ against $11.6\%$ for voting and $22$--$23\%$ for the other two. Our method trades
+about two points of completion and revealed recall against voting for that reduction, and admits revealed
+surfaces sooner (median $9$ vs.\ $14.5$ frames).
+
+\paragraph{Matched completion.} The frozen settings compare each method at the point where it just
+clears the floors. Fig.~\ref{fig:tradeoff} shows the full curves. Along the completion axis, ours and
+voting reach almost the same 5\,cm contamination: $18.3\%$ at $86.8\%$ completion for ours ($\theta=3$)
+against $18.0\%$ at $86.3\%$ for voting ($k=8$), and $12.8\%$ vs.\ $12.1\%$ near $81\%$ completion
+($\theta=6$, $k=12$). At matched completion, our advantage lies elsewhere. Revealed surfaces enter the
+map in roughly half the time (median $11.5$ vs.\ $21.2$ frames, and $19.0$ vs.\ $31.0$), accuracy is
+better ($3.9$ vs.\ $6.4$\,cm, $3.1$ vs.\ $4.3$\,cm), and fewer points lie more than 10\,cm from the scan
+($5.4\%$ vs.\ $7.0\%$, $2.9\%$ vs.\ $3.6\%$). Voting can only buy cleanliness by waiting for more
+observations, which delays every revealed surface. Our rule gets the same cleanliness while keeping
+occluded surfaces neutral, so it does not pay that delay.
 
 % ----------------------------------------------------------------------------
 % Figures (paths relative to the report root; produced by figures/make_figures.py)
@@ -147,7 +192,7 @@ same final map by construction, but no recovery-delay advantage.}
   \centering
   \includegraphics[width=\linewidth]{figures/delay_hist.pdf}
   \caption{Recovery delay (frames between a revealed point first becoming visible and its voxel
-  entering the map), all sequences pooled.}
+  entering the map), pooled over the six main sequences.}
   \label{fig:delay}
 \end{figure}
 
@@ -156,6 +201,7 @@ same final map by construction, but no recovery-delay advantage.}
   \includegraphics[width=\linewidth]{figures/tradeoff.pdf}
   \caption{Contamination (left) and revealed recall (right) against completion ratio as each method's
   main knob changes: $\theta$ for ours, $k$ for voting, the confidence threshold for native masking,
-  and the dynamic fraction for mask aggregation. $\star$ marks the frozen setting.}
+  and the dynamic fraction for mask aggregation. Mean over the six main sequences; other settings
+  stay frozen. $\star$ marks the frozen setting.}
   \label{fig:tradeoff}
 \end{figure*}

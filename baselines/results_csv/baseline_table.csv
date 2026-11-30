@@ -1,0 +1,21 @@
+group,method,accuracy_cm,completion_ratio,contamination,contamination_10cm,revealed_recall,recovery_delay_median_frames
+Main 6 (mean),native_masking,14.064,93.001,38.137,22.043,94.409,4.333
+Main 6 (mean),temporal_voting,8.889,90.563,25.527,11.552,91.674,14.500
+Main 6 (mean),mask_aggregation,11.978,93.469,40.785,22.791,94.387,71.333
+Main 6 (mean),ours,4.369,88.716,20.785,6.819,89.251,9.000
+4 untuned (mean),native_masking,13.675,92.264,38.306,21.428,93.077,3.250
+4 untuned (mean),temporal_voting,8.140,89.960,24.960,10.493,90.131,13.500
+4 untuned (mean),mask_aggregation,10.701,92.621,38.731,20.197,93.325,73.000
+4 untuned (mean),ours,4.064,87.454,22.113,6.765,87.139,8.250
+crowd$^\dagger$,native_masking,26.116,91.237,60.967,46.171,90.233,0.000
+crowd$^\dagger$,temporal_voting,11.799,86.515,37.245,21.451,81.905,11.000
+crowd$^\dagger$,mask_aggregation,25.911,93.089,66.692,51.566,92.397,73.000
+crowd$^\dagger$,ours,5.643,78.367,34.511,19.288,73.529,6.000
+person\_tracking$^\dagger$,native_masking,93.225,64.785,72.584,62.088,66.801,7.000
+person\_tracking$^\dagger$,temporal_voting,65.982,50.837,72.111,59.176,58.957,19.000
+person\_tracking$^\dagger$,mask_aggregation,129.697,62.818,76.224,66.674,64.416,100.000
+person\_tracking$^\dagger$,ours,106.213,51.360,68.303,62.289,34.573,42.000
+placing\_obstructing\_box$^\ddagger$,native_masking,20.235,54.000,42.718,27.138,14.334,0.000
+placing\_obstructing\_box$^\ddagger$,temporal_voting,16.865,50.162,33.925,20.181,14.094,0.000
+placing\_obstructing\_box$^\ddagger$,mask_aggregation,26.096,61.839,60.772,46.695,12.224,78.000
+placing\_obstructing\_box$^\ddagger$,ours,6.708,50.249,21.387,7.270,11.649,0.000

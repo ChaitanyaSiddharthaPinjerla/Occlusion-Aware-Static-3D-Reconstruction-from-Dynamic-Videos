@@ -1,0 +1,36 @@
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{llcccccc}
+\toprule
+Sequences & Method & Acc.\,cm$\downarrow$ & Comp.\%$\uparrow$ & Cont.\%$\downarrow$ & Cont.$_{10}$\%$\downarrow$ & Rev.\%$\uparrow$ & Delay$\downarrow$ \\
+\midrule
+Main 6 (mean) & Native masking & 14.06 & 93.00 & 38.14 & 22.04 & 94.41 & 4.33 \\
+ & Temporal voting & 8.89 & 90.56 & 25.53 & 11.55 & 91.67 & 14.50 \\
+ & Mask aggregation & 11.98 & 93.47 & 40.79 & 22.79 & 94.39 & 71.33 \\
+ & Ours (visibility) & 4.37 & 88.72 & 20.78 & 6.82 & 89.25 & 9.00 \\
+\midrule
+4 untuned (mean) & Native masking & 13.67 & 92.26 & 38.31 & 21.43 & 93.08 & 3.25 \\
+ & Temporal voting & 8.14 & 89.96 & 24.96 & 10.49 & 90.13 & 13.50 \\
+ & Mask aggregation & 10.70 & 92.62 & 38.73 & 20.20 & 93.32 & 73.00 \\
+ & Ours (visibility) & 4.06 & 87.45 & 22.11 & 6.77 & 87.14 & 8.25 \\
+\midrule
+crowd$^\dagger$ & Native masking & 26.12 & 91.24 & 60.97 & 46.17 & 90.23 & 0.00 \\
+ & Temporal voting & 11.80 & 86.52 & 37.24 & 21.45 & 81.91 & 11.00 \\
+ & Mask aggregation & 25.91 & 93.09 & 66.69 & 51.57 & 92.40 & 73.00 \\
+ & Ours (visibility) & 5.64 & 78.37 & 34.51 & 19.29 & 73.53 & 6.00 \\
+\midrule
+person\_tracking$^\dagger$ & Native masking & 93.22 & 64.78 & 72.58 & 62.09 & 66.80 & 7.00 \\
+ & Temporal voting & 65.98 & 50.84 & 72.11 & 59.18 & 58.96 & 19.00 \\
+ & Mask aggregation & 129.70 & 62.82 & 76.22 & 66.67 & 64.42 & 100.00 \\
+ & Ours (visibility) & 106.21 & 51.36 & 68.30 & 62.29 & 34.57 & 42.00 \\
+\midrule
+placing\_obstructing\_box$^\ddagger$ & Native masking & 20.24 & 54.00 & 42.72 & 27.14 & 14.33 & 0.00 \\
+ & Temporal voting & 16.87 & 50.16 & 33.92 & 20.18 & 14.09 & 0.00 \\
+ & Mask aggregation & 26.10 & 61.84 & 60.77 & 46.69 & 12.22 & 78.00 \\
+ & Ours (visibility) & 6.71 & 50.25 & 21.39 & 7.27 & 11.65 & 0.00 \\
+\bottomrule
+\end{tabular}
+\caption{Baselines and ours, all in the same fusion module with the same alignment. Main 6 = balloon, balloon2, crowd2, synchronous, moving\_obstructing\_box, removing\_obstructing\_box; 4 untuned = main 6 without the two tuning sequences. $^\dagger$ alignment-limited, $^\ddagger$ cache failure (not averaged). Cont.$_{10}$: contamination at 10\,cm. Delay: median recovery delay in frames.}
+\label{tab:baselines}
+\end{table*}

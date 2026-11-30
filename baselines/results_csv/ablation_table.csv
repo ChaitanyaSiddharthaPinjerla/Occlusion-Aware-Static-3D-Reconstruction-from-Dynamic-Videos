@@ -1,0 +1,31 @@
+group,method,accuracy_cm,completion_ratio,contamination,contamination_10cm,revealed_recall,recovery_delay_median_frames
+Main 6 (mean),ours,4.369,88.716,20.785,6.819,89.251,9.000
+Main 6 (mean),abl_no_seen_through,8.374,91.300,27.268,11.936,92.243,8.500
+Main 6 (mean),abl_occ_negative,3.456,73.715,14.445,3.871,73.250,30.000
+Main 6 (mean),abl_no_conf,5.565,91.519,27.275,11.195,91.864,6.333
+Main 6 (mean),abl_no_dynmask,4.456,88.748,21.212,7.203,89.212,9.000
+Main 6 (mean),abl_offline,4.369,88.716,20.785,6.819,89.251,71.667
+4 untuned (mean),ours,4.064,87.454,22.113,6.765,87.139,8.250
+4 untuned (mean),abl_no_seen_through,8.026,90.530,28.120,11.926,90.678,7.500
+4 untuned (mean),abl_occ_negative,3.091,71.429,15.664,4.048,71.081,37.750
+4 untuned (mean),abl_no_conf,4.941,90.539,27.144,9.659,90.246,5.500
+4 untuned (mean),abl_no_dynmask,4.110,87.570,22.533,7.171,87.146,8.250
+4 untuned (mean),abl_offline,4.064,87.454,22.113,6.765,87.139,73.250
+crowd$^\dagger$,ours,5.643,78.367,34.511,19.288,73.529,6.000
+crowd$^\dagger$,abl_no_seen_through,14.811,88.643,44.055,27.652,86.069,3.000
+crowd$^\dagger$,abl_occ_negative,9.503,21.984,66.302,43.739,34.269,39.000
+crowd$^\dagger$,abl_no_conf,6.853,79.713,40.713,22.937,76.351,5.000
+crowd$^\dagger$,abl_no_dynmask,5.676,78.299,34.468,19.398,73.494,6.000
+crowd$^\dagger$,abl_offline,5.643,78.367,34.511,19.288,73.529,75.000
+person\_tracking$^\dagger$,ours,106.213,51.360,68.303,62.289,34.573,42.000
+person\_tracking$^\dagger$,abl_no_seen_through,80.773,58.718,68.886,57.422,60.979,21.000
+person\_tracking$^\dagger$,abl_occ_negative,82.475,49.323,56.685,50.763,22.119,52.000
+person\_tracking$^\dagger$,abl_no_conf,158.543,55.821,74.970,69.638,37.283,39.000
+person\_tracking$^\dagger$,abl_no_dynmask,105.539,51.637,68.248,62.206,34.573,42.000
+person\_tracking$^\dagger$,abl_offline,106.213,51.360,68.303,62.289,34.573,99.000
+placing\_obstructing\_box$^\ddagger$,ours,6.708,50.249,21.387,7.270,11.649,0.000
+placing\_obstructing\_box$^\ddagger$,abl_no_seen_through,10.985,51.532,26.300,12.018,11.649,0.000
+placing\_obstructing\_box$^\ddagger$,abl_occ_negative,8.442,19.345,19.336,7.954,7.095,0.000
+placing\_obstructing\_box$^\ddagger$,abl_no_conf,10.675,54.027,32.282,16.662,27.900,0.000
+placing\_obstructing\_box$^\ddagger$,abl_no_dynmask,7.857,50.335,22.929,9.019,11.889,0.000
+placing\_obstructing\_box$^\ddagger$,abl_offline,6.708,50.249,21.387,7.270,11.649,78.000
