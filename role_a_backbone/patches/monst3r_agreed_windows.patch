@@ -1,0 +1,42 @@
+diff --git a/demo.py b/demo.py
+index bd37682..12882d0 100644
+--- a/demo.py
++++ b/demo.py
+@@ -111,10 +111,10 @@ def get_reconstructed_scene(args, outdir, model, device, silent, image_size, fil
+     if args.window_wise and args.prev_output_dir is not None:
+         prev_num_frames = int(args.window_size * args.window_overlap_ratio)
+         prev_video_results = load_prev_video_results(args.prev_output_dir, num_frames=prev_num_frames, index=args.prev_output_index)
+-        imgs = load_images(filelist, size=image_size, verbose=not silent, dynamic_mask_root=dynamic_mask_path, fps=fps, num_frames=num_frames, imgs=prev_video_results['imgs'])
++        imgs = load_images(filelist, size=image_size, verbose=not silent, dynamic_mask_root=dynamic_mask_path, crop=False, fps=fps, num_frames=num_frames, imgs=prev_video_results['imgs'])
+     else:
+         prev_video_results = None
+-        imgs = load_images(filelist, size=image_size, verbose=not silent, dynamic_mask_root=dynamic_mask_path, fps=fps, num_frames=num_frames)
++        imgs = load_images(filelist, size=image_size, verbose=not silent, dynamic_mask_root=dynamic_mask_path, crop=False, fps=fps, num_frames=num_frames)
+         
+     if len(imgs) == 1:
+         imgs = [imgs[0], copy.deepcopy(imgs[0])]
+@@ -442,7 +442,7 @@ if __name__ == '__main__':
+                 shared_focal=True,
+                 flow_loss_weight=0.01,
+                 flow_loss_start_iter=0.1,
+-                flow_loss_threshold=25,
++                flow_loss_threshold=20,
+                 use_gt_mask=args.use_gt_davis_masks,
+                 fps=args.fps,
+                 num_frames=args.num_frames,
+diff --git a/dust3r/cloud_opt/optimizer.py b/dust3r/cloud_opt/optimizer.py
+index c985c88..e1f617d 100644
+--- a/dust3r/cloud_opt/optimizer.py
++++ b/dust3r/cloud_opt/optimizer.py
+@@ -969,7 +969,10 @@ class PointCloudOptimizer(BasePCOptimizer):
+             # divide by the number of edges
+             flow_loss /= self.n_edges
+             print(f'flow loss: {flow_loss.item()}')
+-            if flow_loss.item() > self.flow_loss_thre and self.flow_loss_thre > 0:
++            if not torch.isfinite(flow_loss).item():
++                print("Warning: non-finite flow loss skipped")
++                flow_loss = 0.0
++            elif flow_loss.item() > self.flow_loss_thre and self.flow_loss_thre > 0:
+                 flow_loss = 0.0
+ 
+             loss += self.flow_loss_weight * flow_loss

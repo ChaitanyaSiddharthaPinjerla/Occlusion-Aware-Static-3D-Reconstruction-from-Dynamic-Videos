@@ -53,6 +53,18 @@ def prepare_cache(args):
 
     assert len(rgb_paths) == num_frames
 
+    if args.frame_ids:
+        frame_ids = [
+            line.strip()
+            for line in Path(args.frame_ids).read_text().splitlines()
+            if line.strip()
+        ]
+    else:
+        frame_ids = [path.name for path in rgb_paths]
+
+    assert len(frame_ids) == num_frames
+    assert len(set(frame_ids)) == num_frames
+
     print("Dataset:", args.dataset)
     print("Sequence:", args.sequence)
     print("Number of frames:", num_frames)
@@ -109,32 +121,35 @@ def prepare_cache(args):
     # Load Sim(3) transformation
     sim3_path = input_dir / "sim3.json"
 
-    with open(sim3_path) as f:
-        sim3 = json.load(f)
+    if sim3_path.exists():
 
-    assert sim3["num_frames"] == num_frames
-    assert np.isfinite(sim3["scale"])
-    assert sim3["scale"] > 0
+        with open(sim3_path) as f:
+            sim3 = json.load(f)
 
-    sim_R = np.asarray(sim3["R"])
-    sim_t = np.asarray(sim3["t"])
+        assert sim3.get("num_frames", sim3.get("n_frames")) == num_frames
+        assert np.isfinite(sim3["scale"])
+        assert sim3["scale"] > 0
 
-    assert sim_R.shape == (3, 3)
-    assert sim_t.shape == (3,)
-    assert np.isfinite(sim_R).all()
-    assert np.isfinite(sim_t).all()
+        sim_R = np.asarray(sim3["R"])
+        sim_t = np.asarray(sim3["t"])
 
-    assert np.allclose(
-        sim_R.T @ sim_R,
-        np.eye(3),
-        atol=1e-6
-    )
+        assert sim_R.shape == (3, 3)
+        assert sim_t.shape == (3,)
+        assert np.isfinite(sim_R).all()
+        assert np.isfinite(sim_t).all()
 
-    assert np.isclose(
-        np.linalg.det(sim_R),
-        1.0,
-        atol=1e-6
-    )
+        assert np.allclose(
+            sim_R.T @ sim_R,
+            np.eye(3),
+            atol=1e-6
+        )
+
+        assert np.isclose(
+            np.linalg.det(sim_R),
+            1.0,
+            atol=1e-6
+        )
+
 
     # Statistics for validation
     depth_min = float("inf")
@@ -319,14 +334,15 @@ def prepare_cache(args):
         # Save original RGB filenames
         with open(temp_dir / "frame_ids.txt", "w") as f:
 
-            for path in rgb_paths:
-                f.write(path.name + "\n")
+            for frame_id in frame_ids:
+                f.write(frame_id + "\n")
 
         # Copy Sim(3) without modifying it
-        shutil.copy2(
-            sim3_path,
-            temp_dir / "sim3.json"
-        )
+        if sim3_path.exists():
+            shutil.copy2(
+                sim3_path,
+                temp_dir / "sim3.json"
+            )
 
         # Document all cache conventions
         metadata = {
@@ -367,7 +383,7 @@ def prepare_cache(args):
             "intrinsics_shape": [num_frames, 3, 3],
 
             "frame_ids_format":
-                "original_rgb_filename_one_per_line",
+                ("original_timestamp_one_per_line" if args.frame_ids else "original_rgb_filename_one_per_line"),
 
             "sim3_applied": False,
             "sim3_convention":
@@ -398,7 +414,7 @@ def prepare_cache(args):
             json.dump(metadata, f, indent=4)
 
         # Verify expected number of files
-        expected_files = 6 * num_frames + 5
+        expected_files = 6 * num_frames + 4 + int(sim3_path.exists())
 
         actual_files = len(
             list(temp_dir.iterdir())
@@ -437,6 +453,7 @@ if __name__ == "__main__":
     parser.add_argument("--sequence", required=True)
     parser.add_argument("--input-dir", required=True)
     parser.add_argument("--rgb-dir", required=True)
+    parser.add_argument("--frame-ids", default=None)
     parser.add_argument("--output-dir", required=True)
 
     args = parser.parse_args()

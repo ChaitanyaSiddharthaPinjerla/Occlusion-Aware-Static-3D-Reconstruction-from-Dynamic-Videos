@@ -121,3 +121,90 @@ Team members can use these caches without rerunning MonST3R. Filesystem access m
 | [Great Lakes Setup](docs/GREAT_LAKES_SETUP.md) | Installation and experiment execution |
 
 For downstream reconstruction development, start with the Cache Format and Geometry documents.
+## Agreed Bonn Frame Windows - November 29, 2026
+
+All nine agreed Bonn sequences are now available, with 110 frames
+per sequence (990 frames total).
+
+### Reconstruction caches
+
+Four existing sequences were reused:
+- balloon
+- balloon2
+- crowd2
+- synchronous
+
+Five sequences were reconstructed using the corrected frame windows:
+- crowd
+- moving_obstructing_box
+- person_tracking
+- placing_obstructing_box
+- removing_obstructing_box
+
+The unified Great Lakes cache root is:
+
+/scratch/eecs542f26s001_class_root/eecs542f26s001_class/cspinje/EECS542_Project/cache/bonn_agreed
+
+This directory contains symbolic links to the appropriate original
+and corrected caches without duplicating the underlying data.
+
+The separate trajectory-based scan-frame Sim(3) root is:
+
+/scratch/eecs542f26s001_class_root/eecs542f26s001_class/cspinje/EECS542_Project/bonn_scan_sim3
+
+Use the external Sim(3) root explicitly rather than the original
+cache-internal transformations.
+
+### Results
+
+| Sequence | Frames | Trajectory ATE RMSE (cm) |
+|---|---:|---:|
+| balloon | 110 | 4.50 |
+| balloon2 | 110 | 6.29 |
+| crowd | 110 | 1.28 |
+| crowd2 | 110 | 2.43 |
+| moving_obstructing_box | 110 | 8.69 |
+| person_tracking | 110 | 7.55 |
+| placing_obstructing_box | 110 | 5.70 |
+| removing_obstructing_box | 110 | 6.19 |
+| synchronous | 110 | 0.17 |
+
+Detailed metrics: `results/bonn/agreed_window_metrics.csv`
+
+Trajectory transformations: `results/bonn_scan_sim3/`
+
+The five successful reruns required 5520 seconds in total,
+averaging 10.04 seconds per frame on an RTX PRO 6000 Blackwell.
+This includes reconstruction, global optimization and output
+generation, rather than network inference alone.
+
+### Reproducibility
+
+- `scripts/windows_rerun.txt`: corrected frame-window configuration.
+- `scripts/run_bonn_windows.sh`: Slurm reconstruction script.
+- `scripts/convert_bonn_windows.sh`: cache conversion and Sim(3) fitting.
+- `scripts/prepare_cache.py`: updated cache preparation.
+- `patches/monst3r_agreed_windows.patch`: MonST3R source modifications.
+
+The conversion pipeline depends on the Role C evaluation toolkit
+and its per-sequence coordinate-frame fixes.
+
+The MonST3R patch disables image cropping, changes the demo flow-loss
+threshold from 25 to 20, and adds a non-finite flow-loss safeguard
+for the non-batched optimizer.
+
+The initial placing_obstructing_box run failed due to non-finite
+optimization values. The recovery run completed successfully with
+the safeguard, which skipped 56 non-finite flow-loss evaluations.
+
+### Validation and limitations
+
+- All nine caches contain 110 frames.
+- All five corrected caches passed frame and timestamp validation.
+- All nine trajectory Sim(3) transformations passed numerical checks.
+- Trajectory ATE does not establish dense reconstruction accuracy.
+- ICP-refined alignment and scale diagnostics are separate from ATE.
+- Corrected-window depth evaluation and TUM experiments remain pending.
+- Original backbone evaluation results are retained separately.
+- The corrected demo runtime is not directly comparable with the
+  original evaluation pipeline runtime.

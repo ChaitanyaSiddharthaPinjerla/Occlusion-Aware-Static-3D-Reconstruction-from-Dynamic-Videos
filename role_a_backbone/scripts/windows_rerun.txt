@@ -1,0 +1,5 @@
+moving_obstructing_box 230 2
+crowd 516 1
+person_tracking 200 2
+placing_obstructing_box 400 2
+removing_obstructing_box 540 2
