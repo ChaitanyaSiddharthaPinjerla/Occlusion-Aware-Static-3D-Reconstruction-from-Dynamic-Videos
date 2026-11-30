@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+Variant & Acc.\,(cm) $\downarrow$ & Comp.\,(\%) $\uparrow$ & Cont.$_{5}$\,(\%) $\downarrow$ & Cont.$_{10}$\,(\%) $\downarrow$ & Rev.\,rec.\,(\%) $\uparrow$ & Delay\,(fr) $\downarrow$ & ms/fr $\downarrow$ \\
+\midrule
+Ours & 4.4 & 88.7 & 20.8 & 6.8 & 89.3 & 9.0 & 138.7 \\
+w/o seen-through penalty & 8.4 & 91.3 & 27.3 & 11.9 & \textbf{92.2} & 8.5 & 140.7 \\
+Occluded as negative & \textbf{3.5} & 73.7 & \textbf{14.4} & \textbf{3.9} & 73.3 & 30.0 & 129.1 \\
+w/o confidence weighting & 5.6 & \textbf{91.5} & 27.3 & 11.2 & 91.9 & \textbf{6.3} & 119.3 \\
+w/o dynamic mask & 4.5 & 88.7 & 21.2 & 7.2 & 89.2 & 9.0 & 147.2 \\
+Offline (non-causal) & 4.4 & 88.7 & 20.8 & 6.8 & 89.3 & 71.7 & \textbf{117.4} \\
+\bottomrule
+\end{tabular}
+\caption{Ablations of our method, mean over the Main 6 sequences.}
+\label{tab:ablations}
+\end{table*}

@@ -47,6 +47,8 @@ def iter_ply_xyz(path, chunk=5_000_000):
     """Yield (n, 3) float64 xyz chunks. Works for huge ASCII PLYs (the Bonn scan)."""
     with open(path, "rb") as f:
         fmt, n, props, offset = _read_ply_header(f)
+    if n == 0:          # empty map (e.g. a setting rejected every voxel)
+        return
     names = [p[0] for p in props]
     ix = [names.index(c) for c in ("x", "y", "z")]
     if fmt == "ascii":
@@ -76,7 +78,8 @@ def iter_ply_xyz(path, chunk=5_000_000):
 
 
 def read_ply(path):
-    return np.concatenate(list(iter_ply_xyz(path)), axis=0)
+    chunks = list(iter_ply_xyz(path))
+    return np.concatenate(chunks, axis=0) if chunks else np.zeros((0, 3))
 
 
 def write_ply(path, P, colors=None):

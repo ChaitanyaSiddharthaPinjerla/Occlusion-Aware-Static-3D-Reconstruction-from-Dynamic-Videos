@@ -94,6 +94,9 @@ fusion, so the 2 cm voxels are real centimetres.
 
 ## 6. Evaluate and make the tables
 
+Final report tables (Main 6 / 4 untuned / separate block / ablations): `python make_report_tables.py --results-root results --out tables`
+
+
 ```bash
 python evaluate.py --results-root results --gt-dir gt     # writes results/<method>/<seq>/metrics.json
 python make_tables.py --results-root results --out tables --exclude-seq rgbd_bonn_static

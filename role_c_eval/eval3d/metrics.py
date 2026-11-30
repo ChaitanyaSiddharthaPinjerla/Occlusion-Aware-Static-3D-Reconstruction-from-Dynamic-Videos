@@ -29,6 +29,7 @@ METRICS = {
     "completion_cm": ("Comp. (cm)", False),
     "completion_ratio": ("Comp. ratio (%)", True),
     "contamination": ("Contam. (%)", False),
+    "contamination_10cm": ("Contam. 10cm (%)", False),
     "revealed_recall": ("Rev. recall (%)", True),
     "recovery_delay_frames": ("Rec. delay mean (fr)", False),
     "recovery_delay_median_frames": ("Rec. delay med. (fr)", False),
@@ -62,8 +63,14 @@ def evaluate_points(P, gt, tau=0.05, accept_log=None, runtime=None, extra_taus=(
     fv = np.asarray(gt["first_visible"])[rev]
     G_obs, R = G[obs], G[rev]
     m = dict(n_pred=int(len(P)), n_gt_observed=int(len(G_obs)), n_revealed=int(len(R)), tau_m=tau)
-    if len(P) == 0:
+    if len(P) == 0:     # empty map: nothing recovered (completion / recall 0), accuracy undefined
         m.update({k: NAN for k in METRICS})
+        m.update(completion_ratio=0.0, revealed_recall=0.0 if len(R) else NAN)
+        for tt in extra_taus:
+            k = f"{round(tt * 100)}cm"
+            m.update({f"completion_ratio_{k}": 0.0, f"revealed_recall_{k}": 0.0 if len(R) else NAN,
+                      f"contamination_{k}": NAN})
+        m["runtime_s_per_frame"] = NAN if runtime is None else float(runtime)
         return m
 
     dP, _ = cKDTree(G).query(P, workers=-1)
