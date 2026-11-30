@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccccc}
+\toprule
+Sequence & Frames & Str. & ICP (cm / $^\circ$) & Med.\ (cm) & $|G_{obs}|$ & $|R|$ \\
+\midrule
+balloon & 30--139 & 1 & 6.1 / 0.80 & 2.84 $\rightarrow$ 2.05 & 96.2k & 13.6k (14\%) \\
+balloon2 & 30--139 & 1 & 8.5 / 1.17 & 3.19 $\rightarrow$ 2.24 & 124.7k & 21.2k (17\%) \\
+crowd2 & 30--139 & 1 & 7.8 / 0.75 & 2.78 $\rightarrow$ 2.28 & 103.8k & 44.4k (43\%) \\
+synchronous & 30--139 & 1 & 16.2 / 2.03 & 2.80 $\rightarrow$ 2.18 & 53.6k & 34.2k (64\%) \\
+crowd & 516--625 & 1 & 9.6 / 1.07 & 2.41 $\rightarrow$ 1.97 & 76.2k & 22.5k (30\%) \\
+person\_tracking & 200--418 & 2 & 2.8 / 0.60 & 2.53 $\rightarrow$ 2.15 & 58.5k & 2.5k (4\%) \\
+moving\_obstructing\_box & 230--448 & 2 & 1.0 / 0.34 & 1.73 $\rightarrow$ 1.57 & 80.8k & 76.1k (94\%) \\
+removing\_obstructing\_box & 540--758 & 2 & 4.1 / 0.89 & 1.81 $\rightarrow$ 1.60 & 97.2k & 67.7k (70\%) \\
+placing\_obstructing\_box & 400--618 & 2 & 2.9 / 0.59 & 1.79 $\rightarrow$ 1.73 & 73.9k & 2.1k (3\%) \\
+\bottomrule
+\end{tabular}
+\caption{Evaluation setup per sequence. Frames: the 110-frame window (Bonn frame indices) and stride. ICP: rigid refinement of the official ground-truth-to-scan transform. Med.: median distance from static sensor points to the scan before $\rightarrow$ after refinement. $|G_{obs}|$: observed scan points (2\,cm spacing); $|R|$: revealed points.}
+\label{tab:eval_setup}
+\end{table*}

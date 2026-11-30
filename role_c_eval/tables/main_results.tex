@@ -1,0 +1,24 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+Method & Acc.\,(cm) $\downarrow$ & Comp.\,(\%) $\uparrow$ & Cont.$_{5}$\,(\%) $\downarrow$ & Cont.$_{10}$\,(\%) $\downarrow$ & Rev.\,rec.\,(\%) $\uparrow$ & Delay\,(fr) $\downarrow$ & ms/fr $\downarrow$ \\
+\midrule
+\multicolumn{8}{l}{\textit{Main 6 (mean)}} \\
+Native masking & 14.1 & 93.0 & 38.1 & 22.0 & \textbf{94.4} & \textbf{4.3} & \textbf{105.1} \\
+Temporal voting & 8.9 & 90.6 & 25.5 & 11.6 & 91.7 & 14.5 & 152.1 \\
+Mask aggregation & 12.0 & \textbf{93.5} & 40.8 & 22.8 & 94.4 & 71.3 & 196.3 \\
+Ours & \textbf{4.4} & 88.7 & \textbf{20.8} & \textbf{6.8} & 89.3 & 9.0 & 138.7 \\
+\midrule
+\multicolumn{8}{l}{\textit{4 untuned (mean)}} \\
+Native masking & 13.7 & 92.3 & 38.3 & 21.4 & 93.1 & \textbf{3.2} & \textbf{113.3} \\
+Temporal voting & 8.1 & 90.0 & 25.0 & 10.5 & 90.1 & 13.5 & 153.0 \\
+Mask aggregation & 10.7 & \textbf{92.6} & 38.7 & 20.2 & \textbf{93.3} & 73.0 & 199.6 \\
+Ours & \textbf{4.1} & 87.5 & \textbf{22.1} & \textbf{6.8} & 87.1 & 8.2 & 145.6 \\
+\bottomrule
+\end{tabular}
+\caption{Results on Bonn. Main 6 = balloon, balloon2, crowd2, synchronous, moving\_obstructing\_box, removing\_obstructing\_box; the 4 untuned exclude the two tuning sequences (balloon, moving\_obstructing\_box). Cont.$_{5}$ / Cont.$_{10}$: share of map points farther than 5 / 10 cm from the scan. Delay: mean over sequences of the per-sequence median recovery delay. Completion and revealed recall at $\tau$ = 5 cm.}
+\label{tab:main}
+\end{table*}

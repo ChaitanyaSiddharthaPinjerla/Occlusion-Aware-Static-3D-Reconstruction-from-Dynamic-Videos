@@ -1,0 +1,30 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+Method & Acc.\,(cm) $\downarrow$ & Comp.\,(\%) $\uparrow$ & Cont.$_{5}$\,(\%) $\downarrow$ & Cont.$_{10}$\,(\%) $\downarrow$ & Rev.\,rec.\,(\%) $\uparrow$ & Delay\,(fr) $\downarrow$ & ms/fr $\downarrow$ \\
+\midrule
+\multicolumn{8}{l}{\textit{crowd$^{\dag}$}} \\
+Native masking & 26.1 & 91.2 & 61.0 & 46.2 & 90.2 & \textbf{0.0} & \textbf{119.0} \\
+Temporal voting & 11.8 & 86.5 & 37.2 & 21.5 & 81.9 & 11.0 & 179.5 \\
+Mask aggregation & 25.9 & \textbf{93.1} & 66.7 & 51.6 & \textbf{92.4} & 73.0 & 217.5 \\
+Ours & \textbf{5.6} & 78.4 & \textbf{34.5} & \textbf{19.3} & 73.5 & 6.0 & 149.0 \\
+\midrule
+\multicolumn{8}{l}{\textit{person\_tracking$^{\dag}$}} \\
+Native masking & 93.2 & \textbf{64.8} & 72.6 & 62.1 & \textbf{66.8} & \textbf{7.0} & \textbf{94.1} \\
+Temporal voting & \textbf{66.0} & 50.8 & 72.1 & \textbf{59.2} & 59.0 & 19.0 & 101.5 \\
+Mask aggregation & 129.7 & 62.8 & 76.2 & 66.7 & 64.4 & 100.0 & 159.2 \\
+Ours & 106.2 & 51.4 & \textbf{68.3} & 62.3 & 34.6 & 42.0 & 124.4 \\
+\midrule
+\multicolumn{8}{l}{\textit{placing\_obstructing\_box$^{\ddag}$}} \\
+Native masking & 20.2 & 54.0 & 42.7 & 27.1 & \textbf{14.3} & \textbf{0.0} & \textbf{52.7} \\
+Temporal voting & 16.9 & 50.2 & 33.9 & 20.2 & 14.1 & \textbf{0.0} & 110.4 \\
+Mask aggregation & 26.1 & \textbf{61.8} & 60.8 & 46.7 & 12.2 & 78.0 & 126.9 \\
+Ours & \textbf{6.7} & 50.2 & \textbf{21.4} & \textbf{7.3} & 11.6 & \textbf{0.0} & 88.4 \\
+\bottomrule
+\end{tabular}
+\caption{Sequences reported separately and not averaged. $\dag$ alignment-limited (MonST3R's depth scale varies with how much of the frame people cover, so the scan alignment cannot reach 5 cm). $\ddag$ backbone failure (MonST3R's depth scale jumps within the sequence).}
+\label{tab:separate}
+\end{table*}

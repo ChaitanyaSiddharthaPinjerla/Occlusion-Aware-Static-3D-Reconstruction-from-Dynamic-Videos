@@ -1,0 +1,194 @@
+% ============================================================================
+% Experiments (Role C: evaluation and ground truth)
+% Needs: tables/alignment.tex, tables/main_results.tex, tables/separate.tex
+%        (from role_c_eval: make_alignment_table.py, make_report_tables.py)
+%        figures/revealed_removing.png (role_c_eval/pics/rgbd_bonn_removing_obstructing_box.png)
+%        roleC_refs.bib; \usepackage{booktabs, graphicx, amsmath}
+% Refers to: \ref{sec:method} (Prem), \ref{sec:backbone_eval} (Chaitanya)
+% ============================================================================
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Dataset and frame windows}
+\label{sec:exp_data}
+
+We evaluate on nine dynamic sequences of the Bonn RGB-D Dynamic
+dataset~\cite{palazzolo2019refusion}: balloon, balloon2, crowd, crowd2,
+synchronous, person\_tracking, and the moving, placing and removing
+obstructing-box sequences. Bonn provides motion-capture camera poses and a
+laser scan of the static room, which serves as the reference geometry. Only
+RGB frames are given to MonST3R~\cite{zhang2025monst3r}; the sensor depth is
+used for building the ground truth, never as an input to any method.
+
+Each sequence is evaluated on a window of 110 frames. MonST3R's standard
+Bonn protocol uses frames 30--139. Before running any method, we measured for
+every frame the share of pixels whose sensor depth lies more than 25\,cm from
+the static scan. In five sequences the standard window contains almost no
+moving objects: the people or the box enter the view only later. A
+comparison of dynamic-object handling on those frames would be uninformative.
+We therefore kept frames 30--139 where they contain at least half the motion
+of the best window (balloon, balloon2, crowd2, synchronous), and otherwise
+chose a window covering the dynamic event. Where the event spans more than
+110 frames we use every second frame, so the window includes the scene both
+before and after the event (Table~\ref{tab:eval_setup}). For example, the
+removing\_obstructing\_box window starts with the box occupying most of the
+view and ends after it has been carried away.
+
+\subsection{Ground truth}
+\label{sec:exp_gt}
+
+\paragraph{Scan alignment.}
+The laser scan (54.7\,M points) is voxel-downsampled to 1\,cm. Ground-truth
+camera poses are mapped into the scan frame with the transform published with
+the dataset. Back-projecting the sensor depth with these poses leaves a
+residual misalignment of 1.0--16.2\,cm and 0.3--2.0$^\circ$, depending on the
+sequence. We therefore refine the transform per sequence
+with rigid ICP~\cite{besl1992icp} on static points (sensor points within
+15\,cm of the scan), and verify that a second ICP pass no longer reduces the
+error. After refinement the median distance from static sensor points to the
+scan is 1.6--2.3\,cm on all nine sequences (Table~\ref{tab:eval_setup}). The
+remaining error grows with depth and is dominated by sensor noise. The refined poses are used only
+to build the ground truth below.
+
+\paragraph{Observed, occluded and revealed scan points.}
+For every evaluated frame, each scan point $q$ (at 2\,cm spacing) is
+projected with the ground-truth pose, giving a pixel $u$ and a depth $z_q$,
+which we compare with the sensor depth $d(u)$, using the tolerance
+$t = \max(5\,\text{cm},\,0.02\,z_q)$:
+\begin{itemize}
+  \item \emph{visible} if $|z_q - d(u)| < t$;
+  \item \emph{occluded} if $d(u) < z_q - t$, i.e.\ something lies in front of $q$.
+        The occluder is \emph{dynamic} if the sensor point at $u$ is more than
+        25\,cm from the scan, and static otherwise (e.g.\ a pillar);
+  \item \emph{no information} if $u$ is outside the image or has no valid depth.
+\end{itemize}
+The observed set $G_{obs}$ contains the scan points visible in at least one
+frame. The revealed set $R \subseteq G_{obs}$ contains the points that were
+hidden by a dynamic occluder in at least five frames before the first frame
+in which they are visible. For $q \in R$, $f_{vis}(q)$ denotes that first
+visible frame. Occlusion by static structure never makes a point revealed.
+This is the distinction the evaluation is built on: a point behind a person
+is occluded, not absent, and should be admitted to the static map as soon as
+it becomes visible.
+
+Figure~\ref{fig:revealed} shows $R$ for removing\_obstructing\_box. The 25\,cm
+and five-frame thresholds were chosen to reject depth noise near surfaces. On
+balloon, a looser setting (10\,cm, three frames) gives 19{,}059 revealed
+points instead of 13{,}570; the extra points form scattered speckles at the
+room's edges rather than coherent regions. In placing\_obstructing\_box the box
+arrives and stays, so $R$ is nearly empty (2.8\% of $G_{obs}$), as intended.
+Where a large occluder fills the view at the start of the window, most of
+$G_{obs}$ is revealed (94\% for moving\_obstructing\_box).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/revealed_removing.png}
+  \caption{Ground truth for removing\_obstructing\_box, three views of the
+  scan. Grey: never observed. Blue: observed ($G_{obs}$). Orange: revealed
+  ($R$), i.e.\ hidden by the box before becoming visible.}
+  \label{fig:revealed}
+\end{figure*}
+
+\input{tables/alignment.tex}
+
+\subsection{Evaluation protocol}
+\label{sec:exp_protocol}
+
+\paragraph{Aligning predictions.}
+MonST3R's reconstruction has an unknown scale and frame. Its camera
+translations are also less reliable than its depth on short, nearly straight
+camera paths (Section~\ref{sec:backbone_eval}). For evaluation, each sequence's
+prediction is mapped to the scan with one similarity transform: it is fitted
+on cache and sensor depth at corresponding pixels and refined by ICP onto the
+scan. All methods use the same transform per sequence, so the comparison is
+unaffected by it. Trajectory accuracy (ATE) is reported separately from a fit
+to the camera trajectory (Section~\ref{sec:backbone_eval}).
+
+\paragraph{Tuning and sequence groups.}
+All parameters, of our method and of each baseline, were tuned on balloon
+and moving\_obstructing\_box only. The same selection rule was fixed in
+advance for every method: completion and revealed recall of at least 90\% on
+both tuning sequences, then the lowest mean contamination. The sequence
+groups were also fixed before any method was scored. \emph{Main~6} contains
+balloon, balloon2, crowd2, synchronous and the moving and removing box
+sequences. We also report the mean over the \emph{4 untuned} sequences, which
+excludes the two tuning sequences. Three sequences are reported separately
+and not averaged. In crowd and person\_tracking, MonST3R's depth scale varies
+with how much of the frame people cover, so no single similarity transform
+aligns the reconstruction to better than 5\,cm (alignment-limited, $\dag$).
+In placing\_obstructing\_box, MonST3R's depth scale jumps within the sequence
+(backbone failure, $\ddag$).
+
+\subsection{Metrics}
+\label{sec:exp_metrics}
+
+Let $P$ be a method's final static map, $d(x,S)$ the distance from $x$ to the
+nearest point of $S$, $G$ the scan near the sequence, and $\tau = 5$\,cm.
+\begin{itemize}
+  \item \textbf{Accuracy}: $\operatorname{mean}_{p\in P} d(p, G)$.
+  \item \textbf{Completion ratio}: share of $q \in G_{obs}$ with $d(q, P) < \tau$.
+  \item \textbf{Contamination}: share of $p \in P$ with $d(p, G) > \tau$.
+        Because the backbone's depth is itself noisy, part of this is static
+        surface placed slightly off. We therefore also report contamination
+        at 10\,cm, which mainly counts leftover dynamic content.
+  \item \textbf{Revealed recall}: share of $r \in R$ with $d(r, P) < \tau$.
+  \item \textbf{Recovery delay}: for each recovered $r \in R$, the number of
+        frames between $f_{vis}(r)$ and the frame in which the nearest map voxel
+        was last admitted. We report the per-sequence median, since a few
+        voxels created late inflate the mean.
+  \item \textbf{Runtime}: fusion time per frame, excluding the backbone and disk I/O.
+\end{itemize}
+All metrics are computed by the same code for every method.
+
+\subsection{Results}
+\label{sec:exp_results}
+
+\input{tables/main_results.tex}
+
+Table~\ref{tab:main} compares our visibility-aware fusion
+(Section~\ref{sec:method}) with the three baselines. On the Main~6 sequences,
+our method gives the most accurate maps (4.4\,cm, against 8.9--14.1\,cm) and
+the lowest contamination: 20.8\% at 5\,cm against 25.5--40.8\%, and 6.8\% at
+10\,cm against 11.6--22.8\%. Native masking and mask aggregation keep
+dynamic content wherever MonST3R's masks miss it, which roughly triples their
+10\,cm contamination. Temporal voting is the strongest baseline. The cost of
+our rule is a lower completion ratio (88.7\% against 90.6--93.5\%) and revealed
+recall (89.3\% against 91.7--94.4\%). The median recovery delay is 9 frames,
+lower than temporal voting (14.5) and mask aggregation (71.3), which decides
+only after the whole video. Native masking admits revealed surfaces fastest
+(4.3 frames) because it applies no verification at all. The 4 untuned
+sequences show the same ordering (ours: 4.1\,cm, 22.1\% / 6.8\%
+contamination, 87.1\% revealed recall), so the gains are not an artifact of
+tuning.
+
+These averages are taken at each method's tuned operating point. When
+temporal voting is tuned to the same completion as our method, the 5\,cm
+contamination of the two is similar; our method then keeps its advantage in
+accuracy, 10\,cm contamination and recovery delay (see the trade-off curves in
+the ablation study). The main benefit of treating occlusion as
+neutral evidence is therefore faster and more complete recovery of revealed
+surfaces, rather than lower contamination alone. Setting occlusion to count
+against a voxel removes 16 points of revealed recall (89.3\% to 73.3\%) and
+triples the recovery delay (9 to 30 frames) in our ablation.
+
+\input{tables/separate.tex}
+
+Table~\ref{tab:separate} reports the sequences excluded from the averages.
+On crowd, our method again gives the cleanest map (5.6\,cm accuracy, 19.3\%
+contamination at 10\,cm, against 21.5--51.6\%), but its revealed recall drops
+to 73.5\%, since many surfaces stay occluded by the crowd for most of the
+window. On person\_tracking, every method scores above 60\% contamination,
+because the reconstruction itself cannot be aligned to the scan. On
+placing\_obstructing\_box, the box arrives and stays, so there is little to
+reveal; all methods recover only 11.6--14.3\% of the small set $R$, and our method
+has the lowest contamination (21.4\% / 7.3\%).
+
+\paragraph{Limitations of the evaluation.}
+Contamination at 5\,cm is bounded below by depth error. On our runs, about
+two-thirds of it is static surface placed 5--10\,cm off by MonST3R's depth,
+shared by all methods. The revealed set depends on two thresholds, chosen
+to reject sensor noise. The alignment of predictions to the scan uses ICP
+against the scan itself; it is identical for all methods but makes absolute
+accuracy optimistic. Finally, the windows are short (110 frames), so
+long-term behaviour, such as surfaces revealed and hidden repeatedly, is
+not covered.
