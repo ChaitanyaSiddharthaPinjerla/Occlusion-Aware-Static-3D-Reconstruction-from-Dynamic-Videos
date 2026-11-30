@@ -1,0 +1,25 @@
+{
+  "note": "FINAL sweep on balloon + moving_obstructing_box. Stage 2 tuned k_min/rho/lam only at theta 3; the freeze check moved theta to 2. Starts from ours.json (the freeze-check winner) and re-sweeps the rule around it. STOPPING RULE: the selection rule's winner here is frozen as-is, with no further sweeps. Selection rule as in ours.json's note; for ties, larger tolerance = smaller theta and k_min, larger rho, smaller lam.",
+  "config": "fusion/configs/ours.json",
+  "base": {},
+  "grid": {
+    "theta": [
+      1.5,
+      2.0,
+      3.0
+    ],
+    "k_min": [
+      2,
+      3
+    ],
+    "rho": [
+      0.2,
+      0.35
+    ],
+    "lam": [
+      0.5,
+      1.0,
+      2.0
+    ]
+  }
+}

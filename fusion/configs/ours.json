@@ -1,11 +1,35 @@
 {
   "method": "ours",
   "rule": "ours",
-  "note": "CANDIDATE (not frozen yet). Tuned on MonST3R balloon + moving_obstructing_box with alignment/sim3_bonnK: stage 1 + 1b (inputs, tolerances), stage 2 (rule). delta_min is pending until grid_freeze_check.json, which also re-checks stage 1 at the shipped rho (stage 1 ran at the code default 0.3). Selection rule: both sequences reach completion >= 90 and revealed recall >= 90; rank by mean contamination; within 0.5 pt of the best, take the largest worst-case completion; remaining ties go to the larger tolerance. intrinsics=bonn: team decision 2026-11-29.",
-  "fusion": {"intrinsics": "bonn", "conf_name": "conf", "mask_name": "dynmask_enlarged",
-             "voxel_size": 0.02, "alpha": 0.03, "delta_min": 0.04, "vis_band": 0.25, "edge_guard": 1,
-             "conf_min": 0.0, "conf_ref": "median", "w_max": 1.0, "near": 0.1, "max_depth": null, "causal": true},
-  "rule_params": {"theta": 3.0, "theta_low": 1.0, "k_min": 2, "rho": 0.2, "lam": 1.0, "lam_occ": 0.0,
-                  "w_dyn": 0.0, "score_min": -5.0, "score_max": 10.0,
-                  "use_dynmask": true, "use_conf": true, "use_seen_through": true}
+  "note": "CANDIDATE (not frozen yet). Tuned on MonST3R balloon + moving_obstructing_box with alignment/sim3_bonnK: stage 1/1b (inputs, tolerances), stage 2 (rule, at theta 3), freeze check (stage-1b grid x theta 2/3 at the shipped rho) -> dynmask, alpha 0.02, delta_min 0.03, vis_band 0.25, theta 2. Last step: grid_final_rule.json re-tunes k_min/rho/lam around theta 2; its rule winner is frozen with no further sweeps. Selection rule: both sequences reach completion >= 90 and revealed recall >= 90; rank by mean contamination; within 0.5 pt of the best, take the largest worst-case completion; remaining ties go to the larger tolerance. intrinsics=bonn: team decision 2026-11-29.",
+  "fusion": {
+    "intrinsics": "bonn",
+    "conf_name": "conf",
+    "mask_name": "dynmask",
+    "voxel_size": 0.02,
+    "alpha": 0.02,
+    "delta_min": 0.03,
+    "vis_band": 0.25,
+    "edge_guard": 1,
+    "conf_min": 0.0,
+    "conf_ref": "median",
+    "w_max": 1.0,
+    "near": 0.1,
+    "max_depth": null,
+    "causal": true
+  },
+  "rule_params": {
+    "theta": 2.0,
+    "theta_low": 1.0,
+    "k_min": 2,
+    "rho": 0.2,
+    "lam": 1.0,
+    "lam_occ": 0.0,
+    "w_dyn": 0.0,
+    "score_min": -5.0,
+    "score_max": 10.0,
+    "use_dynmask": true,
+    "use_conf": true,
+    "use_seen_through": true
+  }
 }
