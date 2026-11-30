@@ -1,0 +1,141 @@
+\section{Backbone Evaluation}
+\label{sec:backbone_eval}
+
+\subsection{Experimental Setup}
+
+We use pretrained MonST3R as the reconstruction backbone
+to estimate per-frame depth maps, camera intrinsics,
+camera poses, confidence maps, and dynamic masks.
+No additional model training or fine-tuning is performed.
+
+We evaluate nine sequences from the Bonn RGB-D Dynamic
+dataset, using 110 timestamp-associated frames per sequence,
+for a total of 990 frames. Reconstruction is performed at
+a resolution of $512 \times 384$ using an NVIDIA RTX PRO
+6000 Blackwell GPU on the University of Michigan Great
+Lakes computing cluster.
+
+The backbone predictions are exported in a unified cache
+format to ensure that all downstream fusion methods
+receive identical inputs.
+
+\subsection{Camera Trajectory Evaluation}
+
+We evaluate camera trajectory accuracy using Absolute
+Trajectory Error (ATE). Predicted camera centers are
+aligned to the ground-truth trajectory using a similarity
+transformation (Sim(3)) that accounts for rotation,
+translation, and global scale.
+
+\begin{equation}
+    \mathrm{ATE}_{\mathrm{RMSE}} =
+    \sqrt{\frac{1}{N}
+    \sum_{i=1}^{N}
+    \left\|
+    sR\hat{\mathbf{t}}_i + \mathbf{b}
+    - \mathbf{t}_i
+    \right\|_2^2}
+\end{equation}
+
+Here, $\hat{\mathbf{t}}_i$ and $\mathbf{t}_i$ denote the
+predicted and ground-truth camera centers, respectively.
+The parameters $s$, $R$, and $\mathbf{b}$ represent the
+estimated scale, rotation, and translation.
+
+\begin{table}[t]
+\centering
+\small
+\caption{MonST3R trajectory accuracy on the nine agreed
+Bonn sequences.}
+\label{tab:backbone_ate}
+\begin{tabular}{lc}
+\hline
+Sequence & ATE RMSE (cm) \\
+\hline
+balloon & 4.50 \\
+balloon2 & 6.29 \\
+crowd & 1.28 \\
+crowd2 & 2.43 \\
+moving\_obstructing\_box & 8.69 \\
+person\_tracking & 7.55 \\
+placing\_obstructing\_box & 5.70 \\
+removing\_obstructing\_box & 6.19 \\
+synchronous & 0.17 \\
+\hline
+Mean (all nine) & 4.76 \\
+\hline
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:backbone_ate}, MonST3R
+achieves a mean trajectory ATE of 4.76 cm across the
+nine sequences. However, low trajectory error does not
+necessarily imply accurate dense reconstruction,
+particularly for sequences with limited camera motion
+or inconsistent depth scale.
+
+Consequently, trajectory-based alignment is used for
+ATE evaluation, while a separate depth-based Sim(3)
+alignment refined using ICP is used for downstream
+reconstruction evaluation.
+
+\subsection{Backbone Failure Analysis}
+
+The placing\_obstructing\_box sequence initially
+encountered non-finite optical-flow losses during global
+optimization. A numerical safeguard was introduced to
+skip non-finite flow-loss evaluations, allowing the
+reconstruction to complete.
+
+However, the recovered reconstruction exhibited substantial
+temporal depth-scale inconsistency. To investigate this
+issue, we repeated the reconstruction with the optical-flow
+loss weight set to zero.
+
+Both reconstructions were evaluated using identical
+input frames, original dynamic masks, and Bonn camera
+intrinsics. We define the temporal depth-scale spread as
+
+\begin{equation}
+    S =
+    \frac{s_{\max}-s_{\min}}{s_{\mathrm{median}}}
+    \times 100\%.
+\end{equation}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Diagnostic experiment on
+placing\_obstructing\_box.}
+\label{tab:backbone_diagnostic}
+\begin{tabular}{lcc}
+\hline
+Metric & Original & No-flow \\
+\hline
+Runtime (s) & 1018 & 421 \\
+ATE (cm) & 5.70 & 6.32 \\
+Min. depth scale & 5.260 & 5.232 \\
+Max. depth scale & 12.986 & 15.826 \\
+Scale spread (\%) & 92.17 & 129.07 \\
+Depth/trajectory scale & 2.091 & 2.823 \\
+\hline
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:backbone_diagnostic},
+disabling optical-flow loss reduces runtime by 58.6\%
+but increases temporal depth-scale inconsistency.
+This suggests that the numerical recovery is unlikely
+to be the sole cause of the backbone failure.
+
+An important limitation is that disabling optical-flow
+loss also disables native motion-mask generation.
+Therefore, this experiment is not a strictly isolated
+flow-loss ablation. The original masks were reused only
+during evaluation. ICP alignment of the no-flow
+reconstruction was not evaluated.
+
+We retain the original reconstruction caches for all
+downstream experiments and report
+placing\_obstructing\_box separately as a backbone
+failure case.

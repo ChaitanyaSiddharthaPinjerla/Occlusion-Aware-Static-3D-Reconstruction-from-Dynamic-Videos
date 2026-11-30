@@ -195,7 +195,7 @@ for the non-batched optimizer.
 
 The initial placing_obstructing_box run failed due to non-finite
 optimization values. The recovery run completed successfully with
-the safeguard, which skipped 56 non-finite flow-loss evaluations.
+the safeguard, which skipped 6 non-finite flow-loss evaluations.
 
 ### Validation and limitations
 
@@ -208,3 +208,54 @@ the safeguard, which skipped 56 non-finite flow-loss evaluations.
 - Original backbone evaluation results are retained separately.
 - The corrected demo runtime is not directly comparable with the
   original evaluation pipeline runtime.
+
+## Additional Diagnostic: Optical-Flow Loss Ablation (November 30, 2026)
+
+To investigate the depth-scale inconsistency in `placing_obstructing_box`, MonST3R was rerun with `flow_loss_weight=0.0`, using the same 110 input frames and reconstruction settings.
+
+Both reconstructions were evaluated using Prem's `fusion.tools.check_scale` utility, Bonn camera intrinsics, identical original dynamic masks, and a sampling interval of two frames.
+
+| Metric | Original | No-flow |
+|---|---:|---:|
+| Runtime (s) | 1018 | 421 |
+| Runtime per frame (s) | 9.25 | 3.83 |
+| Trajectory ATE (cm) | 5.70 | 6.32 |
+| Trajectory Sim(3) scale | 2.2805 | 2.2725 |
+| Overall depth scale | 8.2531 | 8.0774 |
+| Minimum per-frame depth scale | 5.260 | 5.232 |
+| Median per-frame depth scale | 8.382 | 8.208 |
+| Maximum per-frame depth scale | 12.986 | 15.826 |
+| Depth-scale spread (%) | 92.17 | 129.07 |
+| Depth-to-trajectory scale ratio | 2.091 | 2.823 |
+| Native dynamic pixels (%) | 16.16 | 0.00 |
+
+Depth-scale spread is defined as `(maximum - minimum) / median × 100%`.
+
+### Findings
+
+- Disabling optical-flow loss reduced reconstruction runtime by 58.6%.
+- The reconstruction completed without the previous flow-related NaN failure.
+- Temporal depth-scale inconsistency persisted and became more severe.
+- The NaN safeguard is therefore unlikely to be the sole cause of the original depth-scale failure.
+
+### Limitations
+
+Setting `flow_loss_weight=0.0` also disables native motion-mask generation. Original dynamic masks were reused only during evaluation through a temporary symbolic-link cache. Consequently, this experiment is not a pure flow-loss-only ablation.
+
+The no-flow ICP alignment was not evaluated because the ground-truth scan NPZ was unavailable locally. Final dense reconstruction accuracy was therefore not compared.
+
+The published `bonn_agreed` caches remain unchanged. The `placing_obstructing_box` sequence remains classified as a backbone failure case and is reported separately from the main evaluation averages.
+
+### Diagnostic Results
+
+- `results/bonn/no_flow_diagnostic/original_scale.txt`
+- `results/bonn/no_flow_diagnostic/no_flow_scale.txt`
+
+### Great Lakes Experimental Outputs
+
+Relative to the project scratch directory:
+
+- Raw reconstruction: `results/bonn/no_flow_experiment/placing_obstructing_box/`
+- Converted cache: `cache/bonn_no_flow/placing_obstructing_box/`
+
+These experimental outputs are separate from the published reconstruction caches.
