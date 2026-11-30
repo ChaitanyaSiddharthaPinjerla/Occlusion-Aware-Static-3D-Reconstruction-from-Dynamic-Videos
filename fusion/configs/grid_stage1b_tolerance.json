@@ -1,0 +1,10 @@
+{
+  "note": "Stage 1b (balloon, then moving_obstructing_box): stage 1 picked conf over conf_cleaned (conf_cleaned cuts contamination 17->13% but triples recovery delay, 14->46 frames, and drops revealed recall 96->85%), and its best tolerances were at the grid edge (alpha 0.03, vis_band 0.5, the smallest values tried). This extends below that. Selection rule: lowest contamination with completion >= 90% and revealed recall >= 90%; ties (< 0.5 pt) go to the larger tolerance.",
+  "base": {"intrinsics": "bonn", "conf_name": "conf"},
+  "grid": {
+    "mask_name": ["dynmask", "dynmask_enlarged"],
+    "alpha": [0.015, 0.02, 0.03],
+    "delta_min": [0.02, 0.03, 0.04],
+    "vis_band": [0.25, 0.5, 0.75]
+  }
+}
