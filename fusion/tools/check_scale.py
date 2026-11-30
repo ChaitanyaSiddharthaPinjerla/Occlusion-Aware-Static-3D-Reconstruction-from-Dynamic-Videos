@@ -29,6 +29,7 @@ def main():
     ap.add_argument("--sim3", nargs="*", default=[])
     ap.add_argument("--conf-name", default="conf")
     ap.add_argument("--every", type=int, default=5)
+    ap.add_argument("--per-frame", action="store_true", help="print the depth scale of every sampled frame")
     ap.add_argument("--intrinsics", default=None, help='"bonn" = use Bonn calibration instead of the cache K')
     ap.add_argument("--eval-code", default=os.path.join(REPO, "role_c_eval"))
     a = ap.parse_args()
@@ -43,7 +44,7 @@ def main():
     T_gt = np.stack([seq.pose_scan(i) for i in idx])
     m_tm = float(abs(np.linalg.det(T_gt[0][:3, :3])) ** (1 / 3))   # ~1.06: T_m's scale, sensor m -> scan m
 
-    ratios, per_frame = [], []
+    ratios, per_frame, rows = [], [], []
     for t in range(0, c.n, a.every):
         fr = c.frame(t)
         Db = seq.depth(idx[t]).astype(np.float32)
@@ -55,6 +56,10 @@ def main():
         r = Db[ok] / fr.depth[ok]
         ratios.append(r)
         per_frame.append(np.median(r))
+        valid = (Db > 0.1) & (Db < 6) & (fr.depth > 0)
+        rows.append((t, np.median(r) * m_tm, fr.dyn.mean(), np.median(fr.depth[ok]) * np.median(r) * m_tm,
+                     ok.sum(), (np.median((Db / np.where(fr.depth > 0, fr.depth, np.nan))[valid & fr.dyn]) * m_tm
+                                if (valid & fr.dyn).sum() > 200 else float("nan"))))
     r = np.concatenate(ratios)
     depth_scale = float(np.median(r)) * m_tm
     pf = np.array(per_frame) * m_tm
@@ -75,10 +80,17 @@ def main():
         print(f"  sim3        {abs(np.linalg.det(S[:3, :3])) ** (1 / 3):8.4f}   {p}")
     print(f"  depth / trajectory = {depth_scale / traj_scale:.3f}")
 
+    if a.per_frame:
+        print("  frame  scale  dyn-mask%  median depth (m)  static px  scale on dyn px")
+        for t, sc, dy, md, n, sd in rows:
+            print(f"  {t:5d}  {sc:6.3f}  {dy * 100:8.1f}  {md:15.2f}  {n:9d}  {sd:12.3f}")
+        S = np.array([r[1] for r in rows]); Dy = np.array([r[2] for r in rows])
+        if len(S) > 2 and Dy.std() > 0 and S.std() > 1e-9:
+            print(f"  corr(scale, dyn-mask fraction) = {np.corrcoef(S, Dy)[0, 1]:+.2f}")
     H, W = c.frame(0).depth.shape
     sx, sy = W / seq.W, H / seq.H
     Kb = seq.K
-    Kc = c.K[0]
+    Kc = np.load(os.path.join(a.cache, "intrinsics.npy")).reshape(-1, 3, 3)[0]   # the cache's own estimate
     print(f"intrinsics at {W}x{H}: cache fx {Kc[0, 0]:.1f} fy {Kc[1, 1]:.1f} cx {Kc[0, 2]:.1f} cy {Kc[1, 2]:.1f} | "
           f"Bonn rescaled fx {Kb[0, 0] * sx:.1f} fy {Kb[1, 1] * sy:.1f} cx {Kb[0, 2] * sx:.1f} cy {Kb[1, 2] * sy:.1f}"
           f"  (fx ratio {Kc[0, 0] / (Kb[0, 0] * sx):.3f})")
