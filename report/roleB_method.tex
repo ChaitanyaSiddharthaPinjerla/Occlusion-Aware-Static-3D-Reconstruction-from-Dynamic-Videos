@@ -4,7 +4,8 @@
 %        \usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
 %        \newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}   (same macro as roleD_sections.tex)
 % Bib entries: report/roleD_refs.bib + report/roleB_refs.bib
-% Expects \label{sec:experiments} (Role C) and \label{sec:baselines}, \label{sec:ablations} (Role D).
+% Expects \label{sec:experiments} (Role C), \label{sec:backbone_eval} (Role A), \label{sec:baselines},
+% \label{sec:ablations} (Role D) and \label{tab:ablations} (report/tables/ablations.tex).
 % Not compiled yet (no LaTeX on this machine); structure, refs and cite keys were checked by script.
 % Code: fusion/ (fuse.py, rules.py), frozen config fusion/configs/ours.json,
 %       alignment: fusion/tools/fit_sim3_pose.py, alignment/README.md.
@@ -202,8 +203,8 @@ of the frame is covered by people, and their medians are 5.2 and 5.9\,cm; we rep
 about 5.3 to 13 scan metres per unit within the window, and no single Sim(3) fits it (median 93\,cm).
 We report its numbers but exclude it from the averages. Both groups were fixed before any method was
 scored on them. The alignment's own camera-path error is large by construction, so trajectory
-accuracy (ATE) is reported with the trajectory fit of Sec.~\TODO{Role A section}. A
-per-sequence table is in \texttt{alignment/README.md} \TODO{supplement}.
+accuracy (ATE) is reported with the trajectory fit of Sec.~\ref{sec:backbone_eval}. The
+per-sequence checks are listed in \texttt{alignment/README.md} in the code release.
 
 % ----------------------------------------------------------------------------
 \section{Failure Cases and Limitations}
@@ -227,7 +228,9 @@ A voxel is removed by seen-through evidence only if a later ray passes behind it
 the occluder to move enough to look past it. On these short, mostly forward-moving sequences that seldom
 happens. Pooled over the six main sequences, 85.3\% of the contaminated voxels in the final maps never
 had a seen-through observation, but neither did 84.0\% of the correct voxels (within 5\,cm of the scan).
-So the seen-through test cannot reach most of what remains, however $\rho$ and $\lambda$ are tuned. Most of
+This does not make the test ineffective: without it, contamination rises from 20.8\% to 27.3\% and
+mean accuracy from 4.4 to 8.4\,cm (Table~\ref{tab:ablations}). What is left is what it could not reach,
+however $\rho$ and $\lambda$ are tuned. Most of
 what remains is not leftover dynamic content either. Contamination falls from 20.8\% at $\tau=5$\,cm to
 6.8\% at 10\,cm (main-six mean), which suggests that about two-thirds of it is static surface placed
 5--10\,cm off by MonST3R's depth, which no admission rule can correct. Leftovers of people who stay put,
@@ -235,7 +238,10 @@ or move along the viewing direction, are never seen through; they are removed on
 mask covers them, through the zero weight on masked pixels and the ratio test.
 
 \paragraph{What we rely on.}
-The rule needs a usable dynamic mask (\TODO{effect from the no-mask ablation on the MonST3R runs})
-and calibrated intrinsics. The evaluation alignment uses the sensor depth and the scan;
+Not much on the dynamic mask. Without it, dynamic pixels create candidates and count as support, yet
+contamination changes only from 20.8\% to 21.2\% and completion and revealed recall are unchanged
+(Table~\ref{tab:ablations}). This suggests that seen-through evidence removes most of what the mask
+would have; we did not run an ablation without both.
+The rule does rely on calibrated intrinsics and on depth that is consistent across frames. The evaluation alignment uses the sensor depth and the scan;
 the reconstruction itself does not. A backbone with metric depth that is consistent across frames would
 remove the need for the per-sequence fit.
