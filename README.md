@@ -4,8 +4,6 @@
 
 Chaitanya Pinjerla · Prem Sundar Balamuthiah · Thirulok Sundar Mohan Rasu · Yamini Sri Krubha
 
-📄 **[Read the final report (PDF)](report/final_report.pdf)**
-
 ## Overview
 
 We reconstruct a static 3D map from dynamic RGB videos using pretrained [MonST3R](https://github.com/Junyi42/monst3r), without additional model training. Native dynamic masking can leave moving-object artifacts, while temporal voting can delay or reject temporarily occluded static surfaces.
@@ -119,7 +117,7 @@ The repository includes numerical summaries, independent evaluation records, LaT
 | Sec. 7 / Appendix A — Tuning and trade-offs | [Frozen baseline config](https://github.com/ChaitanyaSiddharthaPinjerla/Occlusion-Aware-Static-3D-Reconstruction-from-Dynamic-Videos/blob/thirulok/baselines/configs/baselines_frozen.json), [baseline and sweep CSVs](https://github.com/ChaitanyaSiddharthaPinjerla/Occlusion-Aware-Static-3D-Reconstruction-from-Dynamic-Videos/tree/thirulok/baselines/results_csv) |
 | Figs. 3–6 — Qualitative and quantitative visualizations | [Static maps](https://github.com/ChaitanyaSiddharthaPinjerla/Occlusion-Aware-Static-3D-Reconstruction-from-Dynamic-Videos/blob/thirulok/report/figures/maps_balloon.pdf), [revealed surface recovery](https://github.com/ChaitanyaSiddharthaPinjerla/Occlusion-Aware-Static-3D-Reconstruction-from-Dynamic-Videos/blob/thirulok/report/figures/timestrip_removing_obstructing_box.pdf), [delay histogram](https://github.com/ChaitanyaSiddharthaPinjerla/Occlusion-Aware-Static-3D-Reconstruction-from-Dynamic-Videos/blob/thirulok/report/figures/delay_hist.pdf), [trade-off curves](https://github.com/ChaitanyaSiddharthaPinjerla/Occlusion-Aware-Static-3D-Reconstruction-from-Dynamic-Videos/blob/thirulok/report/figures/tradeoff.pdf) |
 
-Each experiment produces a final `static.ply`, `accept_log.npz`, `config.json` and `runtime.json` under `results/<method>/<sequence>/`. Evaluation adds `metrics.json`. The committed CSVs and tables summarize these runs; The final report is in report/final_report.pdf. The raw Bonn dataset, checkpoints and large reconstruction caches are not included in this repository. They must be obtained or regenerated separately.
+Each experiment produces a final `static.ply`, `accept_log.npz`, `config.json` and `runtime.json` under `results/<method>/<sequence>/`. Evaluation adds `metrics.json`. The committed CSVs and tables summarize these runs; the full report PDF, raw Bonn dataset, checkpoints and large reconstruction caches are not currently included in this repository. They must be obtained or regenerated separately.
 
 ## Limitations
 
